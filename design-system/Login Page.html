@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Novva LMS — Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+:root {
+  --navy:        #1F3864;
+  --navy-dark:   #152847;
+  --navy-mid:    #264577;
+  --blue:        #2E75B6;
+  --blue-light:  #e6f1fb;
+  --grey:        #F4F6F9;
+  --white:       #ffffff;
+  --danger:      #A32D2D;
+  --danger-bg:   #fdf0f0;
+  --success:     #1E8449;
+  --text-main:   #1a2332;
+  --text-muted:  #64748b;
+  --border:      #e2e8f0;
+  --r-card:      8px;
+  --r-input:     4px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  display: flex;
+  background: var(--grey);
+}
+
+/* ─── LEFT BRANDING PANEL ─── */
+.left-panel {
+  width: 44%;
+  background: var(--navy);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 44px 44px 36px;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* decorative circles */
+.left-panel::before {
+  content: '';
+  position: absolute;
+  width: 480px; height: 480px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.055);
+  top: -160px; right: -140px;
+  pointer-events: none;
+}
+.left-panel::after {
+  content: '';
+  position: absolute;
+  width: 320px; height: 320px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.055);
+  bottom: -100px; left: -80px;
+  pointer-events: none;
+}
+
+/* brand row */
+.brand { display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
+
+.logo-mark {
+  width: 48px; height: 48px;
+  background: var(--blue);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 700; color: white;
+  letter-spacing: -0.5px; flex-shrink: 0;
+}
+
+.brand-name  { font-size: 20px; font-weight: 700; color: #fff; }
+.brand-tagline { font-size: 11px; color: rgba(255,255,255,0.45); text-transform: uppercase; letter-spacing: 0.6px; margin-top: 1px; }
+
+/* hero */
+.hero { flex: 1; display: flex; flex-direction: column; justify-content: center; position: relative; z-index: 1; padding: 48px 0 32px; }
+
+.hero h2 {
+  font-size: 34px; font-weight: 700; color: #fff;
+  line-height: 1.25; margin-bottom: 14px;
+}
+
+.hero-sub {
+  font-size: 14px; color: rgba(255,255,255,0.58);
+  line-height: 1.7; margin-bottom: 40px; max-width: 340px;
+}
+
+.features { display: flex; flex-direction: column; gap: 20px; }
+
+.feature {
+  display: flex; align-items: flex-start; gap: 14px;
+}
+
+.feat-icon {
+  width: 38px; height: 38px; flex-shrink: 0;
+  background: rgba(46,117,182,0.22);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  color: #7ab8e0; font-size: 18px;
+}
+
+.feat-text strong { font-size: 13px; font-weight: 600; color: #fff; display: block; margin-bottom: 2px; }
+.feat-text span   { font-size: 12px; color: rgba(255,255,255,0.48); line-height: 1.5; }
+
+/* footer */
+.panel-footer { position: relative; z-index: 1; }
+
+.role-pills { display: flex; gap: 8px; margin-bottom: 14px; }
+
+.role-pill {
+  font-size: 11px; font-weight: 500;
+  color: rgba(255,255,255,0.55);
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.11);
+  border-radius: 20px; padding: 4px 13px;
+}
+
+.ucp-note { font-size: 11px; color: rgba(255,255,255,0.28); }
+
+/* ─── RIGHT FORM PANEL ─── */
+.right-panel {
+  flex: 1;
+  background: var(--white);
+  display: flex; align-items: center; justify-content: center;
+  padding: 40px 48px;
+  overflow-y: auto;
+}
+
+.form-box { width: 100%; max-width: 380px; }
+
+.form-header { margin-bottom: 30px; }
+.form-header h1 { font-size: 26px; font-weight: 700; color: var(--text-main); margin-bottom: 6px; }
+.form-header p  { font-size: 14px; color: var(--text-muted); }
+
+/* error */
+.error-box {
+  display: none;
+  align-items: center; gap: 9px;
+  background: var(--danger-bg);
+  border: 1px solid #f5c2c2;
+  border-radius: var(--r-input);
+  padding: 10px 13px;
+  font-size: 13px; color: var(--danger);
+  margin-bottom: 18px;
+  animation: shake 0.3s ease;
+}
+.error-box.visible { display: flex; }
+
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25%      { transform: translateX(-5px); }
+  75%      { transform: translateX(5px); }
+}
+
+/* form fields */
+.form-group { margin-bottom: 18px; }
+
+.form-label {
+  display: block;
+  font-size: 13px; font-weight: 500;
+  color: var(--text-main);
+  margin-bottom: 7px;
+}
+
+.input-wrap { position: relative; }
+
+.input-icon {
+  position: absolute; left: 12px; top: 50%;
+  transform: translateY(-50%);
+  color: #a0aec0; font-size: 16px; pointer-events: none;
+}
+
+.form-input {
+  width: 100%;
+  padding: 11px 38px;
+  font-size: 14px; font-family: 'Inter', sans-serif;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-input);
+  background: #fafbfc;
+  color: var(--text-main);
+  outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+}
+
+.form-input::placeholder { color: #bdc5cf; }
+
+.form-input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(46,117,182,0.13);
+  background: #fff;
+}
+
+.form-input.is-error { border-color: var(--danger); }
+.form-input.is-error:focus { box-shadow: 0 0 0 3px rgba(163,45,45,0.1); }
+
+.pw-toggle {
+  position: absolute; right: 10px; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: none; cursor: pointer;
+  color: #a0aec0; font-size: 17px; padding: 4px;
+  display: flex; align-items: center;
+  border-radius: 4px;
+  transition: color 0.15s;
+}
+.pw-toggle:hover { color: var(--navy); }
+
+/* forgot */
+.forgot-row { display: flex; justify-content: flex-end; margin-top: -8px; margin-bottom: 22px; }
+.forgot-link { font-size: 12px; font-weight: 500; color: var(--blue); text-decoration: none; }
+.forgot-link:hover { text-decoration: underline; }
+
+/* login button */
+.btn-login {
+  width: 100%;
+  padding: 12px 20px;
+  background: var(--navy);
+  color: #fff;
+  border: none; border-radius: var(--r-input);
+  font-size: 14px; font-weight: 600; font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background 0.18s, transform 0.1s, box-shadow 0.18s;
+  box-shadow: 0 2px 8px rgba(31,56,100,0.25);
+}
+.btn-login:hover  { background: var(--navy-dark); box-shadow: 0 4px 16px rgba(31,56,100,0.3); }
+.btn-login:active { transform: scale(0.99); }
+.btn-login:disabled { opacity: 0.75; cursor: not-allowed; transform: none; }
+
+/* divider */
+.divider {
+  display: flex; align-items: center; gap: 12px;
+  margin: 22px 0 16px;
+}
+.divider-line  { flex: 1; height: 1px; background: var(--border); }
+.divider-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+
+/* demo creds */
+.demo-creds {
+  background: var(--grey);
+  border-radius: 6px; padding: 14px 16px;
+  font-size: 12px; line-height: 1.9;
+  color: var(--text-muted);
+}
+.demo-creds-title {
+  font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  color: var(--text-main); margin-bottom: 6px;
+}
+.demo-creds code {
+  font-family: 'Courier New', monospace; font-size: 11px;
+  background: rgba(0,0,0,0.06); padding: 1px 5px; border-radius: 3px;
+}
+.demo-use {
+  color: var(--blue); cursor: pointer;
+  font-weight: 500; margin-left: 4px;
+  border: none; background: none; font-size: 12px;
+  font-family: 'Inter', sans-serif; padding: 0;
+}
+.demo-use:hover { text-decoration: underline; }
+
+/* spinner */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+}
+
+/* responsive */
+@media (max-width: 820px) {
+  .left-panel { display: none; }
+  .right-panel { padding: 28px 24px; }
+}
+
+/* ── TWEAKS: Form Shape ── */
+body.tw-soft .form-input {
+  border-radius: 10px;
+  border-color: #dce3ec;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.05);
+}
+body.tw-soft .btn-login    { border-radius: 10px; }
+body.tw-soft .demo-creds   { border-radius: 12px; }
+body.tw-soft .error-box    { border-radius: 10px; }
+body.tw-soft .logo-mark    { border-radius: 16px; }
+
+body.tw-pill .form-input   { border-radius: 50px; }
+body.tw-pill .btn-login    { border-radius: 50px; }
+body.tw-pill .demo-creds   { border-radius: 16px; }
+body.tw-pill .error-box    { border-radius: 50px; }
+body.tw-pill .logo-mark    { border-radius: 50%; }
+body.tw-pill .pw-toggle    { right: 14px; }
+</style>
+</head>
+<body>
+
+<!-- ── LEFT PANEL ── -->
+<div class="left-panel">
+  <div class="brand">
+    <div class="logo-mark">NL</div>
+    <div>
+      <div class="brand-name">Novva LMS</div>
+      <div class="brand-tagline">University of Central Punjab</div>
+    </div>
+  </div>
+
+  <div class="hero">
+    <h2>Learn Smarter,<br>Not Harder.</h2>
+    <p class="hero-sub">An AI-powered learning platform that personalises your experience with smart quizzes, instant feedback, and deep analytics.</p>
+
+    <div class="features">
+      <div class="feature">
+        <div class="feat-icon"><i class="ti ti-brain"></i></div>
+        <div class="feat-text">
+          <strong>RAG-Based AI Chatbot</strong>
+          <span>Ask questions sourced from your actual course materials</span>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feat-icon"><i class="ti ti-chart-line"></i></div>
+        <div class="feat-text">
+          <strong>Performance Analytics</strong>
+          <span>Visual charts, weak topic detection, and study tips</span>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feat-icon"><i class="ti ti-robot"></i></div>
+        <div class="feat-text">
+          <strong>AI-Generated Quizzes</strong>
+          <span>Auto-graded MCQ &amp; subjective assessments from lectures</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-footer">
+    <div class="role-pills">
+      <span class="role-pill"><i class="ti ti-shield-half-filled"></i> Admin</span>
+      <span class="role-pill"><i class="ti ti-school"></i> Teacher</span>
+      <span class="role-pill"><i class="ti ti-user-graduate"></i> Student</span>
+    </div>
+    <div class="ucp-note">© 2024 Novva LMS · BS Software Engineering Final Year Project</div>
+  </div>
+</div>
+
+<!-- ── RIGHT PANEL ── -->
+<div class="right-panel">
+  <div class="form-box">
+
+    <div class="form-header">
+      <h1>Welcome back 👋</h1>
+      <p>Sign in to your Novva LMS account to continue</p>
+    </div>
+
+    <!-- Error box -->
+    <div class="error-box" id="errorBox">
+      <i class="ti ti-alert-circle" style="font-size:17px; flex-shrink:0;"></i>
+      <span id="errorText">Invalid email or password. Please try again.</span>
+    </div>
+
+    <!-- Email -->
+    <div class="form-group">
+      <label class="form-label" for="emailInput">Email Address</label>
+      <div class="input-wrap">
+        <i class="ti ti-mail input-icon"></i>
+        <input
+          class="form-input"
+          id="emailInput"
+          type="email"
+          placeholder="you@ucp.edu.pk"
+          autocomplete="email"
+        />
+      </div>
+    </div>
+
+    <!-- Password -->
+    <div class="form-group">
+      <label class="form-label" for="pwInput">Password</label>
+      <div class="input-wrap">
+        <i class="ti ti-lock input-icon"></i>
+        <input
+          class="form-input"
+          id="pwInput"
+          type="password"
+          placeholder="Enter your password"
+          autocomplete="current-password"
+        />
+        <button class="pw-toggle" id="pwToggle" type="button" title="Toggle password visibility">
+          <i class="ti ti-eye" id="pwIcon"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Forgot -->
+    <div class="forgot-row">
+      <a href="#" class="forgot-link">Forgot password?</a>
+    </div>
+
+    <!-- Login button -->
+    <button class="btn-login" id="loginBtn">
+      <span id="btnContent">
+        <i class="ti ti-login"></i>&nbsp; Sign In
+      </span>
+    </button>
+
+    <!-- Divider + Demo creds -->
+    <div class="divider">
+      <div class="divider-line"></div>
+      <div class="divider-label">Demo Credentials</div>
+      <div class="divider-line"></div>
+    </div>
+
+    <div class="demo-creds">
+      <div class="demo-creds-title">Quick Login</div>
+      <div>
+        <strong style="font-size:12px; font-weight:600; color:#333;">Admin</strong>
+        <code>admin@ucp.edu.pk</code> / <code>admin</code>
+        <button class="demo-use" onclick="fillDemo('admin@ucp.edu.pk','admin')">Use →</button>
+      </div>
+      <div>
+        <strong style="font-size:12px; font-weight:600; color:#333;">Teacher</strong>
+        <code>teacher@ucp.edu.pk</code> / <code>teacher</code>
+        <button class="demo-use" onclick="fillDemo('teacher@ucp.edu.pk','teacher')">Use →</button>
+      </div>
+      <div>
+        <strong style="font-size:12px; font-weight:600; color:#333;">Student</strong>
+        <code>student@ucp.edu.pk</code> / <code>student</code>
+        <button class="demo-use" onclick="fillDemo('student@ucp.edu.pk','student')">Use →</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  /* ── Password toggle ── */
+  const pwToggle = document.getElementById('pwToggle');
+  const pwInput  = document.getElementById('pwInput');
+  const pwIcon   = document.getElementById('pwIcon');
+
+  pwToggle.addEventListener('click', () => {
+    const show = pwInput.type === 'password';
+    pwInput.type  = show ? 'text' : 'password';
+    pwIcon.className = show ? 'ti ti-eye-off' : 'ti ti-eye';
+  });
+
+  /* ── Demo fill ── */
+  function fillDemo(email, pw) {
+    document.getElementById('emailInput').value = email;
+    document.getElementById('pwInput').value    = pw;
+    clearErrors();
+  }
+
+  /* ── Clear errors ── */
+  function clearErrors() {
+    document.getElementById('errorBox').classList.remove('visible');
+    document.getElementById('emailInput').classList.remove('is-error');
+    document.getElementById('pwInput').classList.remove('is-error');
+  }
+
+  function showError(msg) {
+    document.getElementById('errorText').textContent = msg;
+    const box = document.getElementById('errorBox');
+    box.classList.remove('visible');
+    void box.offsetWidth; /* reflow to re-trigger animation */
+    box.classList.add('visible');
+    document.getElementById('emailInput').classList.add('is-error');
+    document.getElementById('pwInput').classList.add('is-error');
+  }
+
+  /* ── Credentials map ── */
+  const CREDS = {
+    'admin@ucp.edu.pk':   { pw: 'admin',   dest: 'Admin Dashboard.html' },
+    'teacher@ucp.edu.pk': { pw: 'teacher', dest: 'Teacher Dashboard.html' },
+    'student@ucp.edu.pk': { pw: 'student', dest: 'Student Dashboard.html' },
+  };
+
+  /* ── Login ── */
+  function handleLogin() {
+    const email = document.getElementById('emailInput').value.trim().toLowerCase();
+    const pw    = document.getElementById('pwInput').value;
+    const btn   = document.getElementById('loginBtn');
+
+    clearErrors();
+    if (!email)      { showError('Please enter your email address.'); return; }
+    if (!pw)         { showError('Please enter your password.');      return; }
+
+    const user = CREDS[email];
+    if (!user || user.pw !== pw) {
+      showError('Invalid email or password. Please try again.');
+      return;
+    }
+
+    /* loading state */
+    btn.disabled = true;
+    document.getElementById('btnContent').innerHTML =
+      '<div class="spinner"></div>&nbsp; Signing in…';
+
+    sessionStorage.setItem('novva_role',  email.split('@')[0]);
+    sessionStorage.setItem('novva_email', email);
+
+    setTimeout(() => { window.location.href = user.dest; }, 1100);
+  }
+
+  document.getElementById('loginBtn').addEventListener('click', handleLogin);
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+</script>
+<div id="tweaks-root"></div>
+
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "palette": [
+    "#1a3a2a",
+    "#27ae60"
+  ],
+  "panel": "Slim",
+  "shape": "Pill"
+}/*EDITMODE-END*/;
+
+function shadeHex(hex, amt) {
+  const n = parseInt(hex.replace('#',''), 16);
+  const cl = v => Math.min(255, Math.max(0, v));
+  const r = cl((n >> 16) + amt);
+  const g = cl(((n >> 8) & 0xff) + amt);
+  const b = cl((n & 0xff) + amt);
+  return '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6,'0');
+}
+
+function LoginTweaks() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+
+  React.useEffect(() => {
+    // ── Palette ──
+    const [panelCol, accentCol] = Array.isArray(t.palette) ? t.palette : ['#1F3864','#2E75B6'];
+    const root = document.documentElement;
+    root.style.setProperty('--navy',       panelCol);
+    root.style.setProperty('--navy-dark',  shadeHex(panelCol, -22));
+    root.style.setProperty('--navy-mid',   shadeHex(panelCol,  18));
+    root.style.setProperty('--blue',       accentCol);
+    root.style.setProperty('--blue-light', accentCol + '28');
+
+    // ── Shape ──
+    document.body.classList.remove('tw-soft','tw-pill');
+    if (t.shape === 'Soft') document.body.classList.add('tw-soft');
+    if (t.shape === 'Pill') document.body.classList.add('tw-pill');
+
+    // ── Panel presence ──
+    const lp       = document.querySelector('.left-panel');
+    const features = document.querySelector('.features');
+    const heroSub  = document.querySelector('.hero-sub');
+    const hero     = document.querySelector('.hero');
+    if (!lp) return;
+
+    if (t.panel === 'Hidden') {
+      lp.style.display = 'none';
+    } else if (t.panel === 'Slim') {
+      lp.style.display = '';
+      lp.style.width   = '30%';
+      if (features) features.style.display = 'none';
+      if (heroSub)  heroSub.style.display  = 'none';
+      if (hero)     hero.style.padding     = '16px 0';
+    } else {
+      lp.style.display = '';
+      lp.style.width   = '';
+      if (features) features.style.display = '';
+      if (heroSub)  heroSub.style.display  = '';
+      if (hero)     hero.style.padding     = '';
+    }
+  }, [t.palette, t.shape, t.panel]);
+
+  return (
+    <TweaksPanel>
+      <TweakSection label="Brand" />
+      <TweakColor
+        label="Palette"
+        value={t.palette}
+        options={[
+          ['#1F3864','#2E75B6'],
+          ['#1a3a2a','#27ae60'],
+          ['#2d1f1a','#c0392b'],
+          ['#2d1b4e','#9b59b6'],
+        ]}
+        onChange={v => setTweak('palette', v)}
+      />
+      <TweakSection label="Left Panel" />
+      <TweakRadio
+        label="Presence"
+        value={t.panel}
+        options={['Hero','Slim','Hidden']}
+        onChange={v => setTweak('panel', v)}
+      />
+      <TweakSection label="Form" />
+      <TweakRadio
+        label="Shape"
+        value={t.shape}
+        options={['Sharp','Soft','Pill']}
+        onChange={v => setTweak('shape', v)}
+      />
+    </TweaksPanel>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('tweaks-root')).render(<LoginTweaks/>);
+</script>
+</body>
+</html>
