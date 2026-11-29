@@ -7,13 +7,19 @@ import Analytics from "./Analytics";
 import StudentOverview from "./StudentOverview";
 import AccountSettings from "./AccountSettings";
 import Attendance from "./Attendance";
+import Transcript from "./Transcript";
+import Register from "./Register";
+import DegreeAudit from "./DegreeAudit";
 
 const NAV_ITEMS = [
   "Dashboard",
+  "Register",
   "My Courses",
   "My Results",
   "Analytics",
   "Attendance",
+  "Transcript",
+  "Degree Audit",
   "Novva Assistant",
   "Account Settings",
 ];
@@ -23,7 +29,9 @@ export default function StudentDashboard() {
 
   return (
     <DashboardShell role="Student" navItems={NAV_ITEMS} activeNav={activeNav} onNavClick={setActiveNav}>
-      {activeNav === "My Courses" ? (
+      {activeNav === "Register" ? (
+        <Register />
+      ) : activeNav === "My Courses" ? (
         <StudentCourses />
       ) : activeNav === "Novva Assistant" ? (
         <ChatBot />
@@ -33,6 +41,10 @@ export default function StudentDashboard() {
         <Analytics />
       ) : activeNav === "Attendance" ? (
         <Attendance />
+      ) : activeNav === "Transcript" ? (
+        <Transcript />
+      ) : activeNav === "Degree Audit" ? (
+        <DegreeAudit />
       ) : activeNav === "Account Settings" ? (
         <AccountSettings />
       ) : (

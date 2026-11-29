@@ -80,39 +80,45 @@ export default function AdminParentLinks() {
       )}
 
       <Card>
-        <h2 className="text-sm font-medium text-text-main mb-3">Link a Parent to a Student</h2>
+        <h2 className="text-[13px] font-bold text-navy mb-3">Link a Parent to a Student</h2>
         {parents.length === 0 && (
           <p className="text-xs text-text-muted mb-3">
             No parent accounts yet — create one under "Manage Users" (role: Parent) first.
           </p>
         )}
-        <form onSubmit={handleLink} className="grid grid-cols-3 gap-3">
-          <select
-            className={`bg-white ${inputClass}`}
-            value={form.parentId}
-            onChange={(e) => setForm({ ...form, parentId: e.target.value })}
-            required
-          >
-            <option value="">Select parent…</option>
-            {parents.map((p) => (
-              <option key={p._id} value={p._id}>
-                {p.name} ({p.email})
-              </option>
-            ))}
-          </select>
-          <select
-            className={`bg-white ${inputClass}`}
-            value={form.studentId}
-            onChange={(e) => setForm({ ...form, studentId: e.target.value })}
-            required
-          >
-            <option value="">Select student…</option>
-            {students.map((s) => (
-              <option key={s._id} value={s._id}>
-                {s.name} ({s.email})
-              </option>
-            ))}
-          </select>
+        <form onSubmit={handleLink} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div>
+            <label className="block text-[11px] text-text-muted mb-1">Parent</label>
+            <select
+              className={`w-full bg-white ${inputClass}`}
+              value={form.parentId}
+              onChange={(e) => setForm({ ...form, parentId: e.target.value })}
+              required
+            >
+              <option value="">Select parent…</option>
+              {parents.map((p) => (
+                <option key={p._id} value={p._id}>
+                  {p.name} ({p.email})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] text-text-muted mb-1">Student</label>
+            <select
+              className={`w-full bg-white ${inputClass}`}
+              value={form.studentId}
+              onChange={(e) => setForm({ ...form, studentId: e.target.value })}
+              required
+            >
+              <option value="">Select student…</option>
+              {students.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.name} ({s.email})
+                </option>
+              ))}
+            </select>
+          </div>
           <Button type="submit" disabled={creating || parents.length === 0 || students.length === 0}>
             {creating ? "Linking…" : "Link"}
           </Button>
@@ -120,7 +126,7 @@ export default function AdminParentLinks() {
       </Card>
 
       <Card>
-        <h2 className="text-sm font-medium text-text-main mb-3">All Links ({links.length})</h2>
+        <h2 className="text-[13px] font-bold text-navy mb-3">All Links ({links.length})</h2>
         {links.length === 0 && <EmptyState icon={<IconLink size={32} className="text-text-muted" />} title="No parent-student links yet." />}
         <div className="space-y-1">
           {links.map((l) => (

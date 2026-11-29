@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { IconCash } from "@tabler/icons-react";
 import { listTeachers } from "../api/courses";
 import { listSalarySlips, createSalarySlip, downloadSalarySlipPdf } from "../api/finance";
-import { Card, Button, EmptyState, LoadingState } from "../components/ui";
+import { Card, Button, EmptyState, LoadingState, SearchInput } from "../components/ui";
 
 const inputClass =
   "border border-line rounded px-3 py-2 text-xs transition-colors duration-150 " +
@@ -15,6 +15,7 @@ export default function AdminSalarySlips() {
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ employeeId: "", month: "", basicSalary: "", allowances: "", deductions: "" });
+  const [slipSearch, setSlipSearch] = useState("");
 
   async function refresh() {
     setSlips(await listSalarySlips());
@@ -53,6 +54,12 @@ export default function AdminSalarySlips() {
     }
   }
 
+  const filteredSlips = slips.filter((s) => {
+    const q = slipSearch.trim().toLowerCase();
+    if (!q) return true;
+    return s.employee?.name?.toLowerCase().includes(q) || s.month.toLowerCase().includes(q);
+  });
+
   if (loading) return <LoadingState label="Loading salary slips…" />;
 
   return (
@@ -64,64 +71,84 @@ export default function AdminSalarySlips() {
       )}
 
       <Card>
-        <h2 className="text-sm font-medium text-text-main mb-3">Create Salary Slip</h2>
-        <form onSubmit={handleCreate} className="grid grid-cols-2 gap-3">
-          <select
-            className={`bg-white ${inputClass}`}
-            value={form.employeeId}
-            onChange={(e) => setForm({ ...form, employeeId: e.target.value })}
-            required
-          >
-            <option value="">Select teacher…</option>
-            {employees.map((t) => (
-              <option key={t._id} value={t._id}>
-                {t.name} ({t.email})
-              </option>
-            ))}
-          </select>
-          <input
-            className={inputClass}
-            placeholder="Month (e.g. September 2026)"
-            value={form.month}
-            onChange={(e) => setForm({ ...form, month: e.target.value })}
-            required
-          />
-          <input
-            type="number"
-            min="0"
-            className={inputClass}
-            placeholder="Basic Salary (Rs.)"
-            value={form.basicSalary}
-            onChange={(e) => setForm({ ...form, basicSalary: e.target.value })}
-            required
-          />
-          <input
-            type="number"
-            min="0"
-            className={inputClass}
-            placeholder="Allowances (optional)"
-            value={form.allowances}
-            onChange={(e) => setForm({ ...form, allowances: e.target.value })}
-          />
-          <input
-            type="number"
-            min="0"
-            className={inputClass}
-            placeholder="Deductions (optional)"
-            value={form.deductions}
-            onChange={(e) => setForm({ ...form, deductions: e.target.value })}
-          />
-          <Button type="submit" disabled={creating} className="col-span-2 w-fit">
+        <h2 className="text-[13px] font-bold text-navy mb-3">Create Salary Slip</h2>
+        <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] text-text-muted mb-1">Teacher</label>
+            <select
+              className={`w-full bg-white ${inputClass}`}
+              value={form.employeeId}
+              onChange={(e) => setForm({ ...form, employeeId: e.target.value })}
+              required
+            >
+              <option value="">Select teacher…</option>
+              {employees.map((t) => (
+                <option key={t._id} value={t._id}>
+                  {t.name} ({t.email})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] text-text-muted mb-1">Month</label>
+            <input
+              className={inputClass}
+              placeholder="e.g. September 2026"
+              value={form.month}
+              onChange={(e) => setForm({ ...form, month: e.target.value })}
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] text-text-muted mb-1">Basic Salary (Rs.)</label>
+            <input
+              type="number"
+              min="0"
+              className={inputClass}
+              placeholder="Basic salary"
+              value={form.basicSalary}
+              onChange={(e) => setForm({ ...form, basicSalary: e.target.value })}
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] text-text-muted mb-1">Allowances (optional)</label>
+            <input
+              type="number"
+              min="0"
+              className={inputClass}
+              placeholder="Allowances"
+              value={form.allowances}
+              onChange={(e) => setForm({ ...form, allowances: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] text-text-muted mb-1">Deductions (optional)</label>
+            <input
+              type="number"
+              min="0"
+              className={inputClass}
+              placeholder="Deductions"
+              value={form.deductions}
+              onChange={(e) => setForm({ ...form, deductions: e.target.value })}
+            />
+          </div>
+          <Button type="submit" disabled={creating} className="sm:col-span-2 w-fit">
             {creating ? "Creating…" : "Create Slip"}
           </Button>
         </form>
       </Card>
 
       <Card>
-        <h2 className="text-sm font-medium text-text-main mb-3">All Salary Slips ({slips.length})</h2>
+        <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+          <h2 className="text-[13px] font-bold text-navy">All Salary Slips ({filteredSlips.length})</h2>
+          <SearchInput value={slipSearch} onChange={setSlipSearch} placeholder="Search employee or month…" className="w-64" />
+        </div>
         <div className="space-y-1">
-          {slips.length === 0 && <EmptyState icon={<IconCash size={32} className="text-text-muted" />} title="No salary slips yet." />}
-          {slips.map((s) => (
+          {filteredSlips.length === 0 && (
+            <EmptyState icon={<IconCash size={32} className="text-text-muted" />} title={slips.length === 0 ? "No salary slips yet." : "No matches."} />
+          )}
+          {filteredSlips.map((s) => (
             <div
               key={s._id}
               className="flex items-center justify-between text-xs border-b border-line py-2 transition-colors duration-150 hover:bg-bg-page -mx-2 px-2 rounded"

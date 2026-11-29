@@ -2,13 +2,18 @@ import { useEffect, useState } from "react";
 import { IconUser } from "@tabler/icons-react";
 import api from "../api/axios";
 import { listUsers, createUser, updateUser } from "../api/users";
-import { Card, Button, Badge, EmptyState, LoadingState } from "../components/ui";
+import { listDepartments } from "../api/departments";
+import { listPrograms } from "../api/programs";
+import { Card, Button, Badge, EmptyState, LoadingState, SearchInput } from "../components/ui";
 
 const ROLE_BADGE_VARIANT = {
   admin: "gray",
   teacher: "blue",
   student: "amber",
   parent: "gray",
+  registrar: "blue",
+  hod: "gray",
+  advisor: "amber",
 };
 
 const inputClass =
@@ -18,13 +23,17 @@ const inputClass =
 export default function AdminUsers() {
   const [users, setUsers] = useState([]);
   const [roleFilter, setRoleFilter] = useState("");
+  const [userSearch, setUserSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [currentUserId, setCurrentUserId] = useState(null);
 
-  const [form, setForm] = useState({ name: "", email: "", role: "student" });
+  const [form, setForm] = useState({ name: "", email: "", role: "student", departmentId: "", programId: "" });
   const [creating, setCreating] = useState(false);
+  const [departments, setDepartments] = useState([]);
+  const [programs, setPrograms] = useState([]);
+  const [assigningProgramId, setAssigningProgramId] = useState(null);
 
   async function refresh(role) {
     setLoading(true);
@@ -39,6 +48,8 @@ export default function AdminUsers() {
 
   useEffect(() => {
     api.get("/auth/me").then((r) => setCurrentUserId(r.data.data._id));
+    listDepartments().then(setDepartments);
+    listPrograms().then(setPrograms);
     refresh("");
   }, []);
 
@@ -58,7 +69,7 @@ export default function AdminUsers() {
       setNotice(
         `${user.name} created. A temporary password was emailed to them (or logged to the server console if SMTP isn't configured yet).`
       );
-      setForm({ name: "", email: "", role: "student" });
+      setForm({ name: "", email: "", role: "student", departmentId: "", programId: "" });
       await refresh(roleFilter);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to create user");
@@ -77,6 +88,25 @@ export default function AdminUsers() {
     }
   }
 
+  async function handleAssignProgram(user, programId) {
+    setAssigningProgramId(user._id);
+    setError("");
+    try {
+      await updateUser(user._id, { programId });
+      await refresh(roleFilter);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to assign program");
+    } finally {
+      setAssigningProgramId(null);
+    }
+  }
+
+  const filteredUsers = users.filter((u) => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return true;
+    return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+  });
+
   if (loading) return <LoadingState label="Loading users…" />;
 
   return (
@@ -93,34 +123,81 @@ export default function AdminUsers() {
       )}
 
       <Card>
-        <h2 className="text-sm font-medium text-text-main mb-3">Create User</h2>
-        <form onSubmit={handleCreate} className="grid grid-cols-3 gap-3">
-          <input
-            className={inputClass}
-            placeholder="Full name"
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            required
-          />
-          <input
-            type="email"
-            className={inputClass}
-            placeholder="Email"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            required
-          />
-          <select
-            className={`bg-white ${inputClass}`}
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value })}
-          >
-            <option value="student">Student</option>
-            <option value="teacher">Teacher</option>
-            <option value="parent">Parent</option>
-            <option value="admin">Admin</option>
-          </select>
-          <Button type="submit" disabled={creating} className="col-span-3 w-fit">
+        <h2 className="text-[13px] font-bold text-navy mb-3">Create User</h2>
+        <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-[11px] text-text-muted mb-1">Full Name</label>
+            <input
+              className={inputClass}
+              placeholder="Full name"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] text-text-muted mb-1">Email</label>
+            <input
+              type="email"
+              className={inputClass}
+              placeholder="Email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] text-text-muted mb-1">Role</label>
+            <select
+              className={`w-full bg-white ${inputClass}`}
+              value={form.role}
+              onChange={(e) => setForm({ ...form, role: e.target.value })}
+            >
+              <option value="student">Student</option>
+              <option value="teacher">Teacher</option>
+              <option value="parent">Parent</option>
+              <option value="advisor">Advisor</option>
+              <option value="registrar">Registrar</option>
+              <option value="hod">Department Head</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          {form.role === "student" && (
+            <div>
+              <label className="block text-[11px] text-text-muted mb-1">Degree Program (optional)</label>
+              <select
+                className={`w-full bg-white ${inputClass}`}
+                value={form.programId}
+                onChange={(e) => setForm({ ...form, programId: e.target.value })}
+              >
+                <option value="">No program</option>
+                {programs.map((p) => (
+                  <option key={p._id} value={p._id}>
+                    {p.code} — {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {form.role === "hod" && (
+            <div>
+              <label className="block text-[11px] text-text-muted mb-1">Heads Department</label>
+              <select
+                className={`w-full bg-white ${inputClass}`}
+                value={form.departmentId}
+                onChange={(e) => setForm({ ...form, departmentId: e.target.value })}
+                required
+              >
+                <option value="">Select department…</option>
+                {departments.map((d) => (
+                  <option key={d._id} value={d._id}>
+                    {d.code} — {d.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <Button type="submit" disabled={creating} className="sm:col-span-3 w-fit">
             {creating ? "Creating…" : "Create User"}
           </Button>
         </form>
@@ -130,24 +207,30 @@ export default function AdminUsers() {
       </Card>
 
       <Card>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-medium text-text-main">All Users ({users.length})</h2>
-          <select
-            className={`bg-white ${inputClass} py-1`}
-            value={roleFilter}
-            onChange={(e) => handleFilterChange(e.target.value)}
-          >
-            <option value="">All roles</option>
-            <option value="admin">Admin</option>
-            <option value="teacher">Teacher</option>
-            <option value="student">Student</option>
-            <option value="parent">Parent</option>
-          </select>
+        <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+          <h2 className="text-[13px] font-bold text-navy">All Users ({filteredUsers.length})</h2>
+          <div className="flex items-center gap-2">
+            <SearchInput value={userSearch} onChange={setUserSearch} placeholder="Search name or email…" className="w-52" />
+            <select
+              className={`bg-white ${inputClass} py-1`}
+              value={roleFilter}
+              onChange={(e) => handleFilterChange(e.target.value)}
+            >
+              <option value="">All roles</option>
+              <option value="admin">Admin</option>
+              <option value="teacher">Teacher</option>
+              <option value="student">Student</option>
+              <option value="parent">Parent</option>
+              <option value="advisor">Advisor</option>
+              <option value="registrar">Registrar</option>
+              <option value="hod">Department Head</option>
+            </select>
+          </div>
         </div>
 
         <div className="space-y-1">
-          {users.length === 0 && <EmptyState icon={<IconUser size={32} className="text-text-muted" />} title="No users found." />}
-          {users.map((u) => (
+          {filteredUsers.length === 0 && <EmptyState icon={<IconUser size={32} className="text-text-muted" />} title="No users found." />}
+          {filteredUsers.map((u) => (
             <div
               key={u._id}
               className="flex items-center justify-between text-xs border-b border-line py-2 transition-colors duration-150 hover:bg-bg-page -mx-2 px-2 rounded"
@@ -157,6 +240,21 @@ export default function AdminUsers() {
                 <div className="text-[11px] text-text-muted">{u.email}</div>
               </div>
               <div className="flex items-center gap-2">
+                {u.role === "student" && (
+                  <select
+                    className={`bg-white ${inputClass} py-1`}
+                    value={u.program || ""}
+                    disabled={assigningProgramId === u._id}
+                    onChange={(e) => handleAssignProgram(u, e.target.value)}
+                  >
+                    <option value="">No program</option>
+                    {programs.map((p) => (
+                      <option key={p._id} value={p._id}>
+                        {p.code}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <Badge variant={ROLE_BADGE_VARIANT[u.role] || "gray"} className="capitalize">
                   {u.role}
                 </Badge>

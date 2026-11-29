@@ -6,6 +6,10 @@ import {
   IconFileTypePdf,
   IconFileTypeDoc,
   IconFileTypePpt,
+  IconFileTypeTxt,
+  IconFileTypeJpg,
+  IconFileTypePng,
+  IconFileTypeZip,
   IconTrash,
   IconDownload,
   IconRefresh,
@@ -29,13 +33,30 @@ import {
   getSessionDetail,
   updateSessionRecords,
 } from "../api/attendance";
-import { Card, Button, IconButton, Badge, EmptyState, LoadingState, CourseCard, Tabs } from "../components/ui";
+import {
+  listAssignments,
+  createAssignment as apiCreateAssignment,
+  getSubmissionsForAssignment,
+  gradeSubmission as apiGradeSubmission,
+  downloadSubmissionFile,
+} from "../api/assignments";
+import { getOfferingGrades, finalizeGrade as apiFinalizeGrade } from "../api/courses";
+import { Card, Button, IconButton, Badge, EmptyState, LoadingState, CourseCard, Tabs, SearchInput } from "../components/ui";
 
 const inputClass =
   "border-[1.5px] border-line rounded-input px-3 py-2 text-[13px] transition-colors duration-150 " +
   "focus:outline-none focus:border-navy-light";
 
-const TABS = ["Materials", "Quizzes", "Attendance", "Results"];
+const TABS = ["Materials", "Assignments", "Quizzes", "Attendance", "Results", "Grades"];
+
+// Same "AI draft pre-fills, teacher's actual submit wins" resolution as
+// GradeApprovals.jsx's resolveField — kept local since this screen doesn't
+// otherwise share state with that one.
+function resolveGradeField(draft, field, submission, aiField) {
+  if (draft[field] !== undefined) return draft[field];
+  if (submission[aiField] !== null && submission[aiField] !== undefined && submission[aiField] !== "") return submission[aiField];
+  return "";
+}
 
 const BLANK_QUESTION = () => ({
   type: "mcq",
@@ -44,15 +65,23 @@ const BLANK_QUESTION = () => ({
   correctOptionIndex: 0,
   maxScore: 5,
   topic: "",
+  explanation: "",
+  modelAnswer: "",
+  useRubricForGrading: false,
 });
 
 const FILE_CHIP = {
   pdf: { icon: IconFileTypePdf, bg: "bg-[#fff0f0]", color: "text-[#c0392b]" },
   docx: { icon: IconFileTypeDoc, bg: "bg-[#e8f0fb]", color: "text-[#2980b9]" },
   pptx: { icon: IconFileTypePpt, bg: "bg-[#fff3e0]", color: "text-[#e67e22]" },
+  txt: { icon: IconFileTypeTxt, bg: "bg-[#f2f4f0]", color: "text-[#4a6b3a]" },
+  jpg: { icon: IconFileTypeJpg, bg: "bg-[#f0eefc]", color: "text-[#8b6ac8]" },
+  jpeg: { icon: IconFileTypeJpg, bg: "bg-[#f0eefc]", color: "text-[#8b6ac8]" },
+  png: { icon: IconFileTypePng, bg: "bg-[#f0eefc]", color: "text-[#8b6ac8]" },
+  zip: { icon: IconFileTypeZip, bg: "bg-[#eef2f5]", color: "text-[#5a6b7a]" },
 };
 
-export default function TeacherCourses() {
+export default function TeacherCourses({ initialCourseId, onCourseOpened } = {}) {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -66,6 +95,7 @@ export default function TeacherCourses() {
   const [uploadWarning, setUploadWarning] = useState("");
   const [replacingId, setReplacingId] = useState(null);
   const [dragActive, setDragActive] = useState(false);
+  const [materialSearch, setMaterialSearch] = useState("");
 
   const [quizzes, setQuizzes] = useState([]);
   const [showQuizForm, setShowQuizForm] = useState(false);
@@ -79,6 +109,7 @@ export default function TeacherCourses() {
 
   const [generateMaterialId, setGenerateMaterialId] = useState("");
   const [generateNumQuestions, setGenerateNumQuestions] = useState(5);
+  const [generateIncludeSubjective, setGenerateIncludeSubjective] = useState(false);
   const [generating, setGenerating] = useState(false);
 
   const [attendanceSessions, setAttendanceSessions] = useState([]);
@@ -90,6 +121,30 @@ export default function TeacherCourses() {
   const [markingSession, setMarkingSession] = useState(null);
   const [markingRecords, setMarkingRecords] = useState([]);
   const [savingMarks, setSavingMarks] = useState(false);
+  const [markingSearch, setMarkingSearch] = useState("");
+
+  const [assignments, setAssignments] = useState([]);
+  const [assignmentSearch, setAssignmentSearch] = useState("");
+  const [showAssignmentForm, setShowAssignmentForm] = useState(false);
+  const [assignmentTitle, setAssignmentTitle] = useState("");
+  const [assignmentDescription, setAssignmentDescription] = useState("");
+  const [assignmentDueDate, setAssignmentDueDate] = useState("");
+  const [assignmentMaxScore, setAssignmentMaxScore] = useState(100);
+  const [assignmentFile, setAssignmentFile] = useState(null);
+  const [assignmentModelAnswer, setAssignmentModelAnswer] = useState("");
+  const [assignmentUseRubric, setAssignmentUseRubric] = useState(false);
+  const [creatingAssignment, setCreatingAssignment] = useState(false);
+  const [viewingAssignment, setViewingAssignment] = useState(null);
+  const [submissionsData, setSubmissionsData] = useState(null);
+  const [loadingSubmissions, setLoadingSubmissions] = useState(false);
+  const [gradeDrafts, setGradeDrafts] = useState({});
+  const [savingGradeId, setSavingGradeId] = useState(null);
+
+  const [offeringGrades, setOfferingGrades] = useState([]);
+  const [loadingGrades, setLoadingGrades] = useState(false);
+  const [finalGradeInputs, setFinalGradeInputs] = useState({});
+  const [savingFinalGradeId, setSavingFinalGradeId] = useState(null);
+  const [gradesSearch, setGradesSearch] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -110,16 +165,31 @@ export default function TeacherCourses() {
     setResultsQuizId("");
     setResults([]);
     setMarkingSession(null);
+    setViewingAssignment(null);
+    setSubmissionsData(null);
     setMaterials([]); // clear immediately so a course switch never shows the previous course's list
     setQuizzes([]);
     setAttendanceSessions([]);
+    setAssignments([]);
     setMaterials(await getMaterials(course._id));
     const qs = await listQuizzesForCourse(course._id);
     setQuizzes(qs);
     const attendance = await listAttendanceSessions(course._id);
     setAttendanceSessions(attendance.sessions);
     setAttendanceOverall(attendance.overall);
+    setAssignments(await listAssignments(course._id));
   }
+
+  // Auto-open a course specified from outside this page (e.g. clicking a course
+  // card on the Dashboard Overview) — without this, "My Courses" always mounted
+  // fresh on the grid regardless of which course was clicked, requiring a second click.
+  useEffect(() => {
+    if (!initialCourseId || courses.length === 0) return;
+    const match = courses.find((c) => c._id === initialCourseId);
+    if (match) openCourse(match);
+    onCourseOpened?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCourseId, courses]);
 
   async function loadResults(quizId) {
     setResultsQuizId(quizId);
@@ -139,6 +209,37 @@ export default function TeacherCourses() {
     setActiveTab(tab);
     if (tab === "Results" && !resultsQuizId && quizzes.length > 0) {
       loadResults(quizzes[0]._id);
+    }
+    if (tab === "Grades") {
+      loadGrades();
+    }
+  }
+
+  async function loadGrades() {
+    setLoadingGrades(true);
+    setError("");
+    try {
+      setOfferingGrades(await getOfferingGrades(selectedCourse._id));
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load grades");
+    } finally {
+      setLoadingGrades(false);
+    }
+  }
+
+  async function handleFinalizeGrade(studentId) {
+    const row = offeringGrades.find((g) => g.student._id === studentId);
+    const percentage = finalGradeInputs[studentId] ?? row?.finalPercentage ?? row?.computedPercentage;
+    if (percentage === null || percentage === undefined || percentage === "") return;
+    setSavingFinalGradeId(studentId);
+    setError("");
+    try {
+      await apiFinalizeGrade(selectedCourse._id, studentId, Number(percentage));
+      await loadGrades();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to finalize grade");
+    } finally {
+      setSavingFinalGradeId(null);
     }
   }
 
@@ -301,7 +402,12 @@ export default function TeacherCourses() {
     setError("");
     setGenerating(true);
     try {
-      const drafted = await generateQuizQuestions(selectedCourse._id, generateMaterialId, Number(generateNumQuestions));
+      const drafted = await generateQuizQuestions(
+        selectedCourse._id,
+        generateMaterialId,
+        Number(generateNumQuestions),
+        generateIncludeSubjective
+      );
       setQuestions(drafted.map((q) => ({ ...q, maxScore: q.maxScore || 1 })));
     } catch (err) {
       setError(err.response?.data?.message || "AI quiz generation failed");
@@ -320,7 +426,85 @@ export default function TeacherCourses() {
     }
   }
 
+  async function handleCreateAssignment(e) {
+    e.preventDefault();
+    if (!assignmentFile || !selectedCourse) return;
+    setCreatingAssignment(true);
+    setError("");
+    try {
+      await apiCreateAssignment(selectedCourse._id, {
+        title: assignmentTitle,
+        description: assignmentDescription,
+        dueDate: assignmentDueDate,
+        maxScore: assignmentMaxScore,
+        file: assignmentFile,
+        modelAnswer: assignmentModelAnswer,
+        useRubricForGrading: assignmentUseRubric,
+      });
+      setAssignmentTitle("");
+      setAssignmentDescription("");
+      setAssignmentDueDate("");
+      setAssignmentMaxScore(100);
+      setAssignmentFile(null);
+      setAssignmentModelAnswer("");
+      setAssignmentUseRubric(false);
+      setShowAssignmentForm(false);
+      setAssignments(await listAssignments(selectedCourse._id));
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to post assignment");
+    } finally {
+      setCreatingAssignment(false);
+    }
+  }
+
+  async function handleViewSubmissions(assignment) {
+    setViewingAssignment(assignment);
+    setSubmissionsData(null);
+    setLoadingSubmissions(true);
+    setError("");
+    try {
+      setSubmissionsData(await getSubmissionsForAssignment(assignment._id));
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load submissions");
+    } finally {
+      setLoadingSubmissions(false);
+    }
+  }
+
+  function updateGradeDraft(submissionId, patch) {
+    setGradeDrafts((prev) => ({ ...prev, [submissionId]: { ...prev[submissionId], ...patch } }));
+  }
+
+  async function handleGradeSubmission(submission) {
+    const draft = gradeDrafts[submission._id] || {};
+    const score = resolveGradeField(draft, "score", submission, "aiDraftScore");
+    const feedback = resolveGradeField(draft, "feedback", submission, "aiDraftJustification");
+    if (score === "") return;
+    setSavingGradeId(submission._id);
+    setError("");
+    try {
+      await apiGradeSubmission(submission._id, Number(score), feedback);
+      setSubmissionsData(await getSubmissionsForAssignment(viewingAssignment._id));
+      setAssignments(await listAssignments(selectedCourse._id));
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to save grade");
+    } finally {
+      setSavingGradeId(null);
+    }
+  }
+
   if (loading) return <LoadingState label="Loading courses…" />;
+
+  const filteredMaterials = materials.filter((m) => m.title.toLowerCase().includes(materialSearch.trim().toLowerCase()));
+  const filteredAssignments = assignments.filter((a) => a.title.toLowerCase().includes(assignmentSearch.trim().toLowerCase()));
+  const filteredMarkingRecords = markingRecords.filter((r) =>
+    r.student.name.toLowerCase().includes(markingSearch.trim().toLowerCase())
+  );
+  const filteredOfferingGrades = offeringGrades.filter((g) => {
+    const q = gradesSearch.trim().toLowerCase();
+    if (!q) return true;
+    return g.student.name.toLowerCase().includes(q) || g.student.email.toLowerCase().includes(q);
+  });
 
   const errorBanner = error && (
     <div className="bg-badge-red-bg text-badge-red-text text-xs rounded-input px-4 py-2 animate-[fadeIn_0.15s_ease-in]">
@@ -408,7 +592,7 @@ export default function TeacherCourses() {
           >
             <IconCloudUpload size={36} stroke={1.5} className="mx-auto text-text-muted mb-2" />
             <div className="text-sm font-semibold text-text-main mb-1">Drag &amp; drop lecture files here</div>
-            <div className="text-xs text-text-muted mb-3">PDF, DOCX, PPTX up to 20MB</div>
+            <div className="text-xs text-text-muted mb-3">PDF, DOCX, PPTX, TXT, JPG, PNG, or ZIP up to 20MB</div>
             <div className="flex items-center justify-center gap-2">
               <input
                 type="text"
@@ -419,7 +603,7 @@ export default function TeacherCourses() {
               />
               <input
                 type="file"
-                accept=".pdf,.pptx,.docx"
+                accept=".pdf,.pptx,.docx,.txt,.jpg,.jpeg,.png,.zip"
                 onChange={(e) => setFile(e.target.files[0])}
                 className="text-xs"
               />
@@ -435,11 +619,19 @@ export default function TeacherCourses() {
             </div>
           )}
 
+          {materials.length > 0 && (
+            <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+              <div className="text-[11px] text-text-muted">{filteredMaterials.length} of {materials.length} shown</div>
+              <SearchInput value={materialSearch} onChange={setMaterialSearch} placeholder="Search materials…" className="w-56" />
+            </div>
+          )}
           {materials.length === 0 ? (
             <EmptyState icon="📄" title="No materials uploaded yet." />
+          ) : filteredMaterials.length === 0 ? (
+            <EmptyState icon="🔍" title="No matches." />
           ) : (
             <div>
-              {materials.map((m) => {
+              {filteredMaterials.map((m) => {
                 const chip = FILE_CHIP[m.fileType] || FILE_CHIP.pdf;
                 const ChipIcon = chip.icon;
                 return (
@@ -467,7 +659,7 @@ export default function TeacherCourses() {
                       <IconRefresh size={16} className={replacingId === m._id ? "animate-spin" : ""} />
                       <input
                         type="file"
-                        accept=".pdf,.pptx,.docx"
+                        accept=".pdf,.pptx,.docx,.txt,.jpg,.jpeg,.png,.zip"
                         className="hidden"
                         disabled={replacingId === m._id}
                         onChange={(e) => {
@@ -488,14 +680,279 @@ export default function TeacherCourses() {
         </Card>
       )}
 
+      {activeTab === "Assignments" && (
+        viewingAssignment ? (
+          <div className="space-y-4">
+            <button
+              onClick={() => {
+                setViewingAssignment(null);
+                setSubmissionsData(null);
+              }}
+              className="flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-navy transition-colors duration-150"
+            >
+              <IconArrowLeft size={15} /> Back to Assignments
+            </button>
+            <h3 className="text-[15px] font-bold text-navy">{viewingAssignment.title} — Submissions</h3>
+
+            {loadingSubmissions || !submissionsData ? (
+              <LoadingState label="Loading submissions…" />
+            ) : (
+              <Card>
+                {submissionsData.submissions.length === 0 ? (
+                  <EmptyState icon="📥" title="No submissions yet." />
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-[13px]">
+                      <thead>
+                        <tr>
+                          <th className="text-left text-[11px] font-semibold uppercase tracking-wide text-text-muted border-b border-line px-3 py-2">Student</th>
+                          <th className="text-left text-[11px] font-semibold uppercase tracking-wide text-text-muted border-b border-line px-3 py-2">Submitted</th>
+                          <th className="text-left text-[11px] font-semibold uppercase tracking-wide text-text-muted border-b border-line px-3 py-2">Status</th>
+                          <th className="text-left text-[11px] font-semibold uppercase tracking-wide text-text-muted border-b border-line px-3 py-2">File</th>
+                          <th className="text-left text-[11px] font-semibold uppercase tracking-wide text-text-muted border-b border-line px-3 py-2">Grade</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {submissionsData.submissions.map((s) => {
+                          const draft = gradeDrafts[s._id] || {};
+                          const scoreValue = resolveGradeField(draft, "score", s, "aiDraftScore");
+                          const feedbackValue = resolveGradeField(draft, "feedback", s, "aiDraftJustification");
+                          return (
+                            <tr key={s._id} className="hover:bg-bg-page align-top">
+                              <td className="px-3 py-2.5 border-b border-[#f1f3f6] font-semibold text-text-main whitespace-nowrap">
+                                {s.student?.name}
+                              </td>
+                              <td className="px-3 py-2.5 border-b border-[#f1f3f6] text-text-muted whitespace-nowrap">
+                                {new Date(s.submittedAt).toLocaleString()}
+                              </td>
+                              <td className="px-3 py-2.5 border-b border-[#f1f3f6]">
+                                <Badge variant={s.isLate ? "red" : "green"}>{s.isLate ? "Late" : "On time"}</Badge>
+                              </td>
+                              <td className="px-3 py-2.5 border-b border-[#f1f3f6]">
+                                <IconButton onClick={() => downloadSubmissionFile(s._id, s.fileName)} title="Download">
+                                  <IconDownload size={16} />
+                                </IconButton>
+                              </td>
+                              <td className="px-3 py-2.5 border-b border-[#f1f3f6]">
+                                {s.gradeStatus === "graded" ? (
+                                  <Badge variant="green">
+                                    {s.score}/{viewingAssignment.maxScore}
+                                  </Badge>
+                                ) : (
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    {s.aiDraftScore !== null && s.aiDraftScore !== undefined && (
+                                      <Badge variant="amber" title={s.aiDraftJustification}>
+                                        AI: {s.aiDraftScore}/{viewingAssignment.maxScore}
+                                      </Badge>
+                                    )}
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      max={viewingAssignment.maxScore}
+                                      className={`w-16 ${inputClass} px-2 py-1`}
+                                      value={scoreValue}
+                                      onChange={(e) => updateGradeDraft(s._id, { score: e.target.value })}
+                                    />
+                                    <input
+                                      type="text"
+                                      placeholder="Feedback (optional)"
+                                      className={`w-40 ${inputClass} px-2 py-1`}
+                                      value={feedbackValue}
+                                      onChange={(e) => updateGradeDraft(s._id, { feedback: e.target.value })}
+                                    />
+                                    <Button
+                                      size="sm"
+                                      onClick={() => handleGradeSubmission(s)}
+                                      disabled={savingGradeId === s._id || scoreValue === ""}
+                                    >
+                                      {savingGradeId === s._id ? "Saving…" : "Grade"}
+                                    </Button>
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {submissionsData.notSubmitted.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-line">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-text-muted mb-2">
+                      Not submitted ({submissionsData.notSubmitted.length})
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {submissionsData.notSubmitted.map((st) => (
+                        <Badge key={st._id} variant="gray">
+                          {st.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </Card>
+            )}
+          </div>
+        ) : (
+          <Card>
+            <div className="flex items-center justify-between mb-3.5">
+              <h3 className="text-[13px] font-semibold text-text-main">Assignments</h3>
+              <Button
+                size="sm"
+                variant={showAssignmentForm ? "secondary" : "primary"}
+                onClick={() => setShowAssignmentForm((v) => !v)}
+              >
+                {!showAssignmentForm && <IconPlus size={14} />}
+                {showAssignmentForm ? "Cancel" : "New Assignment"}
+              </Button>
+            </div>
+
+            {showAssignmentForm && (
+              <form onSubmit={handleCreateAssignment} className="border border-line rounded-card p-3.5 mb-4 space-y-3 animate-[fadeIn_0.15s_ease-in]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-text-muted mb-1">Title</label>
+                    <input
+                      className={`w-full ${inputClass}`}
+                      value={assignmentTitle}
+                      onChange={(e) => setAssignmentTitle(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-text-muted mb-1">Max Score</label>
+                    <input
+                      type="number"
+                      min="1"
+                      className={`w-full ${inputClass}`}
+                      value={assignmentMaxScore}
+                      onChange={(e) => setAssignmentMaxScore(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-text-muted mb-1">Description (optional)</label>
+                  <textarea
+                    rows={2}
+                    className={`w-full ${inputClass}`}
+                    value={assignmentDescription}
+                    onChange={(e) => setAssignmentDescription(e.target.value)}
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-text-muted mb-1">Due Date</label>
+                    <input
+                      type="datetime-local"
+                      className={`w-full ${inputClass}`}
+                      value={assignmentDueDate}
+                      onChange={(e) => setAssignmentDueDate(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-text-muted mb-1">Question File (PDF/DOCX/PPTX/TXT/JPG/PNG/ZIP)</label>
+                    <input
+                      type="file"
+                      accept=".pdf,.pptx,.docx,.txt,.jpg,.jpeg,.png,.zip"
+                      onChange={(e) => setAssignmentFile(e.target.files[0])}
+                      className="text-xs mt-1.5"
+                      required
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-text-muted mb-1">Model Answer (optional)</label>
+                  <textarea
+                    rows={2}
+                    className={`w-full ${inputClass}`}
+                    placeholder="A sample answer to guide AI grading. Never shown to students before their own submission is graded."
+                    value={assignmentModelAnswer}
+                    onChange={(e) => {
+                      setAssignmentModelAnswer(e.target.value);
+                      if (!e.target.value.trim()) setAssignmentUseRubric(false);
+                    }}
+                    maxLength={3000}
+                  />
+                  <label
+                    className={`flex items-center gap-1.5 text-[11px] mt-1 ${
+                      assignmentModelAnswer.trim() ? "text-text-main" : "text-text-muted"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={assignmentUseRubric}
+                      disabled={!assignmentModelAnswer.trim()}
+                      onChange={(e) => setAssignmentUseRubric(e.target.checked)}
+                    />
+                    Use this model answer as a grading rubric for AI drafts (instead of grading blind)
+                  </label>
+                </div>
+                <Button type="submit" disabled={creatingAssignment}>
+                  {creatingAssignment ? "Posting…" : "Post Assignment"}
+                </Button>
+              </form>
+            )}
+
+            {assignments.length > 0 && (
+              <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                <div className="text-[11px] text-text-muted">{filteredAssignments.length} of {assignments.length} shown</div>
+                <SearchInput value={assignmentSearch} onChange={setAssignmentSearch} placeholder="Search assignments…" className="w-56" />
+              </div>
+            )}
+            {assignments.length === 0 ? (
+              <EmptyState icon="📋" title="No assignments posted yet." />
+            ) : filteredAssignments.length === 0 ? (
+              <EmptyState icon="🔍" title="No matches." />
+            ) : (
+              <div className="space-y-2">
+                {filteredAssignments.map((a) => (
+                  <div
+                    key={a._id}
+                    onClick={() => handleViewSubmissions(a)}
+                    className="flex items-center justify-between px-3.5 py-2.5 rounded-[6px] border border-line cursor-pointer hover:bg-bg-page transition-colors duration-150"
+                  >
+                    <div>
+                      <div className="text-[13px] font-semibold text-text-main">{a.title}</div>
+                      <div className="text-[11px] text-text-muted">
+                        Due {new Date(a.dueDate).toLocaleString()} · Max {a.maxScore}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="blue">
+                        {a.submissionStats.submittedCount}/{a.submissionStats.totalEnrolled} submitted
+                      </Badge>
+                      {a.submissionStats.lateCount > 0 && <Badge variant="red">{a.submissionStats.lateCount} late</Badge>}
+                      <Badge
+                        variant={
+                          a.submissionStats.submittedCount > 0 &&
+                          a.submissionStats.gradedCount === a.submissionStats.submittedCount
+                            ? "green"
+                            : "amber"
+                        }
+                      >
+                        {a.submissionStats.gradedCount}/{a.submissionStats.submittedCount} graded
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        )
+      )}
+
       {activeTab === "Quizzes" && (
         <div className="space-y-5">
-          <div className="bg-[#f8faff] border-[1.5px] border-badge-blue-bg rounded-card p-[18px]">
+          <Card variant="info" padding="p-[18px]">
             <div className="flex items-center gap-2 text-[13px] font-bold text-navy mb-3.5">
               <IconSparkles size={16} className="text-navy-light" />
               AI Quiz Generation
             </div>
-            <div className="grid grid-cols-3 gap-3 mb-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wide text-text-main mb-1.5">
                   Source Material
@@ -538,10 +995,18 @@ export default function TeacherCourses() {
                 </Button>
               </div>
             </div>
+            <label className="flex items-center gap-1.5 text-[11px] text-text-main mb-1">
+              <input
+                type="checkbox"
+                checked={generateIncludeSubjective}
+                onChange={(e) => setGenerateIncludeSubjective(e.target.checked)}
+              />
+              Include subjective (short-answer) questions, not just multiple-choice
+            </label>
             {materials.length === 0 && (
               <p className="text-[11px] text-text-muted">Upload a material first to enable AI generation.</p>
             )}
-          </div>
+          </Card>
 
           <Card>
             <div className="flex items-center justify-between mb-3.5">
@@ -631,7 +1096,7 @@ export default function TeacherCourses() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {q.options.map((opt, oi) => (
                             <label key={oi} className="flex items-center gap-2 text-xs">
                               <input
@@ -653,6 +1118,44 @@ export default function TeacherCourses() {
                         <p className="text-[10px] text-text-muted">Select the radio button next to the correct option.</p>
                       </>
                     )}
+
+                    {q.type === "subjective" && (
+                      <div className="space-y-1">
+                        <textarea
+                          className={`w-full ${inputClass} px-2 py-1.5 text-xs min-h-[60px]`}
+                          placeholder="Model answer (optional) — a sample answer to guide grading. Never shown to the student before submission."
+                          value={q.modelAnswer || ""}
+                          onChange={(e) =>
+                            updateQuestion(qi, {
+                              modelAnswer: e.target.value,
+                              useRubricForGrading: e.target.value.trim() ? q.useRubricForGrading : false,
+                            })
+                          }
+                          maxLength={3000}
+                        />
+                        <label
+                          className={`flex items-center gap-1.5 text-[11px] ${
+                            (q.modelAnswer || "").trim() ? "text-text-main" : "text-text-muted"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={!!q.useRubricForGrading}
+                            disabled={!(q.modelAnswer || "").trim()}
+                            onChange={(e) => updateQuestion(qi, { useRubricForGrading: e.target.checked })}
+                          />
+                          Use this model answer as a grading rubric for AI drafts (instead of grading blind)
+                        </label>
+                      </div>
+                    )}
+
+                    <textarea
+                      className={`w-full ${inputClass} px-2 py-1.5 text-xs min-h-[44px]`}
+                      placeholder="Explanation (optional) — shown to the student after they submit, so they can learn from what they got wrong."
+                      value={q.explanation || ""}
+                      onChange={(e) => updateQuestion(qi, { explanation: e.target.value })}
+                      maxLength={800}
+                    />
                   </div>
                 ))}
 
@@ -772,8 +1275,17 @@ export default function TeacherCourses() {
                   Close
                 </button>
               </div>
+              {markingRecords.length > 5 && (
+                <SearchInput
+                  value={markingSearch}
+                  onChange={setMarkingSearch}
+                  placeholder="Search student…"
+                  className="w-56 mb-2"
+                />
+              )}
               <div className="space-y-1 mb-3">
-                {markingRecords.map((r) => (
+                {filteredMarkingRecords.length === 0 && <EmptyState icon="🔍" title="No matches." />}
+                {filteredMarkingRecords.map((r) => (
                   <div key={r._id} className="flex items-center justify-between text-[13px] border-b border-[#f1f3f6] py-1.5">
                     <span className="text-text-main">{r.student.name}</span>
                     <select
@@ -917,6 +1429,102 @@ export default function TeacherCourses() {
             )}
           </Card>
         </div>
+      )}
+
+      {activeTab === "Grades" && (
+        <Card>
+          {!loadingGrades && offeringGrades.length > 0 && (
+            <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+              <div className="text-[11px] text-text-muted">{filteredOfferingGrades.length} of {offeringGrades.length} shown</div>
+              <SearchInput value={gradesSearch} onChange={setGradesSearch} placeholder="Search student…" className="w-56" />
+            </div>
+          )}
+          {loadingGrades ? (
+            <LoadingState label="Loading grades…" />
+          ) : offeringGrades.length === 0 ? (
+            <EmptyState icon="🎓" title="No enrolled students yet." />
+          ) : filteredOfferingGrades.length === 0 ? (
+            <EmptyState icon="🔍" title="No matches." />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-[13px]">
+                <thead>
+                  <tr>
+                    <th className="text-left text-[11px] font-semibold uppercase tracking-wide text-text-muted border-b border-line px-3 py-2">
+                      Student
+                    </th>
+                    <th className="text-left text-[11px] font-semibold uppercase tracking-wide text-text-muted border-b border-line px-3 py-2">
+                      System-Computed
+                    </th>
+                    <th className="text-left text-[11px] font-semibold uppercase tracking-wide text-text-muted border-b border-line px-3 py-2">
+                      Final Grade
+                    </th>
+                    <th className="text-left text-[11px] font-semibold uppercase tracking-wide text-text-muted border-b border-line px-3 py-2">
+                      Finalize (%)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredOfferingGrades.map((g) => {
+                    const inputValue =
+                      finalGradeInputs[g.student._id] ?? (g.finalPercentage ?? g.computedPercentage ?? "");
+                    return (
+                      <tr key={g.student._id} className="hover:bg-bg-page">
+                        <td className="px-3 py-2.5 border-b border-[#f1f3f6]">
+                          <div className="font-semibold text-text-main">{g.student.name}</div>
+                          <div className="text-[11px] text-text-muted">{g.student.email}</div>
+                        </td>
+                        <td className="px-3 py-2.5 border-b border-[#f1f3f6]">
+                          {g.computedPercentage !== null ? (
+                            <Badge variant="blue">
+                              {g.computedPercentage}% ({g.computedLetter})
+                            </Badge>
+                          ) : (
+                            <span className="text-text-muted text-xs">No settled grades yet</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 border-b border-[#f1f3f6]">
+                          {g.finalLetter ? (
+                            <Badge variant="green">
+                              {g.finalLetter} ({g.finalPercentage}%)
+                            </Badge>
+                          ) : (
+                            <Badge variant="gray">Not finalized</Badge>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 border-b border-[#f1f3f6]">
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="number"
+                              min="0"
+                              max="100"
+                              className={`w-20 ${inputClass} px-2 py-1`}
+                              value={inputValue}
+                              onChange={(e) =>
+                                setFinalGradeInputs((prev) => ({ ...prev, [g.student._id]: e.target.value }))
+                              }
+                            />
+                            <Button
+                              size="sm"
+                              onClick={() => handleFinalizeGrade(g.student._id)}
+                              disabled={savingFinalGradeId === g.student._id || inputValue === ""}
+                            >
+                              {savingFinalGradeId === g.student._id
+                                ? "Saving…"
+                                : g.finalLetter
+                                ? "Update"
+                                : "Finalize"}
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
       )}
     </div>
   );

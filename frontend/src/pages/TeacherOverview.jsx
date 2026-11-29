@@ -4,7 +4,7 @@ import { listCourses, getEnrollments, getMaterials } from "../api/courses";
 import { listQuizzesForCourse, getPendingGrades } from "../api/quizzes";
 import { StatCard, Card, CourseCard, Button, EmptyState, LoadingState } from "../components/ui";
 
-export default function TeacherOverview({ onNavigate }) {
+export default function TeacherOverview({ onNavigate, onOpenCourse }) {
   const [stats, setStats] = useState(null);
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +46,7 @@ export default function TeacherOverview({ onNavigate }) {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <StatCard label="My Courses" value={stats.courses} icon={IconBooks} tone="blue" />
         <StatCard label="Enrolled Students" value={stats.students} icon={IconUsers} tone="navy" />
         <StatCard label="Quizzes Created" value={stats.quizzes} icon={IconFileCheck} tone="success" />
@@ -77,7 +77,7 @@ export default function TeacherOverview({ onNavigate }) {
               code={c.code}
               name={c.title}
               subtitle={c.description}
-              onClick={() => onNavigate?.("My Courses")}
+              onClick={() => onOpenCourse?.(c._id)}
               stats={[
                 { label: "Students", value: c.studentCount },
                 { label: "Materials", value: c.materialCount },
@@ -89,7 +89,7 @@ export default function TeacherOverview({ onNavigate }) {
                   className="w-full justify-center"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onNavigate?.("My Courses");
+                    onOpenCourse?.(c._id);
                   }}
                 >
                   <IconFolderOpen size={15} />

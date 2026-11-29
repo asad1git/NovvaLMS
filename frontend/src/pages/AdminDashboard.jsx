@@ -7,12 +7,18 @@ import AdminSalarySlips from "./AdminSalarySlips";
 import AdminOverview from "./AdminOverview";
 import AccountSettings from "./AccountSettings";
 import AdminParentLinks from "./AdminParentLinks";
+import AdminAdvisorLinks from "./AdminAdvisorLinks";
+import AdminDepartments from "./AdminDepartments";
+import AdminPrograms from "./AdminPrograms";
 
 const NAV_ITEMS = [
   "Dashboard",
   "Manage Users",
   "Manage Courses",
+  "Departments",
+  "Programs",
   "Parent Links",
+  "Advisor Links",
   "Fee Challans",
   "Salary Slips",
   "Account Settings",
@@ -27,8 +33,14 @@ export default function AdminDashboard() {
         <AdminCourses />
       ) : activeNav === "Manage Users" ? (
         <AdminUsers />
+      ) : activeNav === "Departments" ? (
+        <AdminDepartments />
+      ) : activeNav === "Programs" ? (
+        <AdminPrograms />
       ) : activeNav === "Parent Links" ? (
         <AdminParentLinks />
+      ) : activeNav === "Advisor Links" ? (
+        <AdminAdvisorLinks />
       ) : activeNav === "Fee Challans" ? (
         <AdminFeeChallans />
       ) : activeNav === "Salary Slips" ? (
