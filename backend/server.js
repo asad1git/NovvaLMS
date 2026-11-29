@@ -78,10 +78,16 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-connectDB().then(() => {
-  app.listen(PORT, () => {
-    console.log(`[Server] Novva LMS API listening on port ${PORT} (${process.env.NODE_ENV || "development"})`);
+// Only connect + listen when run directly (`node server.js`). When required
+// by the Jest/Supertest suite, the test harness owns the DB connection (an
+// isolated test database) and Supertest binds an ephemeral port itself — so
+// tests never collide with a running dev server on PORT.
+if (require.main === module) {
+  connectDB().then(() => {
+    app.listen(PORT, () => {
+      console.log(`[Server] Novva LMS API listening on port ${PORT} (${process.env.NODE_ENV || "development"})`);
+    });
   });
-});
+}
 
 module.exports = app;

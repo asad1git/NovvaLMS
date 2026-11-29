@@ -7,7 +7,10 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "seed:admin": "node scripts/seedAdmin.js"
+    "seed:admin": "node scripts/seedAdmin.js",
+    "test": "jest --runInBand",
+    "test:unit": "jest --runInBand tests/unit",
+    "test:integration": "jest --runInBand tests/integration"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -22,14 +25,27 @@
     "mongoose": "^8.5.1",
     "morgan": "^1.10.0",
     "multer": "^2.3.0",
-    "nodemailer": "^9.0.6",
+    "nodemailer": "^10.6.1",
     "pdf-parse": "^2.4.5",
     "pdfkit": "^0.20.2"
   },
   "devDependencies": {
-    "nodemon": "^3.1.4"
+    "jest": "^29.7.0",
+    "nodemon": "^3.1.4",
+    "supertest": "^7.3.2"
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "setupFiles": [
+      "<rootDir>/tests/setupEnv.js"
+    ],
+    "testTimeout": 20000,
+    "verbose": true
+  },
+  "overrides": {
+    "qs": "^6.16.2"
   }
 }
