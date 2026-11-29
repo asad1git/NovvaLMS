@@ -1,9 +1,10 @@
 const express = require("express");
 const { protect } = require("../middleware/authMiddleware");
 const { authorize } = require("../middleware/rbacMiddleware");
-const { uploadMaterialFile, uploadCSV } = require("../middleware/uploadMiddleware");
+const { uploadMaterialFile, uploadCSV, uploadAssignmentQuestionFile } = require("../middleware/uploadMiddleware");
 const {
   createCourse,
+  listCatalogCourses,
   getCourses,
   getCourseById,
   bulkEnrollFromCSV,
@@ -13,6 +14,8 @@ const { uploadMaterial, getMaterials } = require("../controllers/materialControl
 const { createQuiz, generateQuizQuestions, getQuizzesForCourse } = require("../controllers/quizController");
 const { getMessages, sendMessage } = require("../controllers/chatController");
 const { createSession, listSessions } = require("../controllers/attendanceController");
+const { createAssignment, getAssignmentsForCourse } = require("../controllers/assignmentController");
+const { getOfferingGrades, finalizeGrade } = require("../controllers/transcriptController");
 
 const router = express.Router();
 
@@ -21,12 +24,15 @@ const router = express.Router();
 // can read courses, just different slices of them).
 router.use(protect);
 
-router.post("/", authorize("admin"), createCourse);
+router.post("/", authorize("admin", "registrar"), createCourse);
 router.get("/", getCourses);
+// Must be registered before "/:id" — otherwise "catalog" itself would be
+// captured as an :id value by the wildcard route below.
+router.get("/catalog", authorize("admin", "registrar"), listCatalogCourses);
 router.get("/:id", getCourseById);
 
-router.post("/:id/enroll/csv", authorize("admin"), uploadCSV.single("file"), bulkEnrollFromCSV);
-router.get("/:id/enrollments", authorize("admin", "teacher"), getEnrollments);
+router.post("/:id/enroll/csv", authorize("admin", "registrar"), uploadCSV.single("file"), bulkEnrollFromCSV);
+router.get("/:id/enrollments", authorize("admin", "teacher", "registrar"), getEnrollments);
 
 router.post(
   "/:id/materials",
@@ -45,5 +51,16 @@ router.post("/:id/chat/messages", authorize("student"), sendMessage);
 
 router.post("/:id/attendance", authorize("admin", "teacher"), createSession);
 router.get("/:id/attendance", listSessions);
+
+router.post(
+  "/:id/assignments",
+  authorize("admin", "teacher"),
+  uploadAssignmentQuestionFile.single("file"),
+  createAssignment
+);
+router.get("/:id/assignments", getAssignmentsForCourse);
+
+router.get("/:id/grades", authorize("admin", "teacher"), getOfferingGrades);
+router.put("/:id/grades/:studentId", authorize("admin", "teacher"), finalizeGrade);
 
 module.exports = router;

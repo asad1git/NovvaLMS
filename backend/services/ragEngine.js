@@ -2,6 +2,7 @@ const fs = require("fs");
 const { PDFParse } = require("pdf-parse");
 const mammoth = require("mammoth");
 const JSZip = require("jszip");
+const { embedTexts, embedQuery, cosineSimilarity } = require("./ai/embeddings");
 
 /**
  * RAG step 1 (per CLAUDE.md) — extract lecture text.
@@ -58,13 +59,34 @@ async function extractTextFromPptx(filePath) {
 }
 
 /**
- * Dispatches to the right extractor for a Material's `fileType`
- * ("pdf" | "pptx" | "docx" — the three types uploadMiddleware accepts).
+ * Plain text needs no parsing at all — read it as UTF-8 directly. Unlike
+ * jpg/png/zip below, this is genuinely useful content for RAG/quiz
+ * generation/grading, not just another "no usable text" type.
+ */
+async function extractTextFromTxt(filePath) {
+  return fs.readFileSync(filePath, "utf-8");
+}
+
+/**
+ * Dispatches to the right extractor for a Material's `fileType`.
+ * pdf/docx/pptx/txt have real text-extraction support — jpg/jpeg/png/zip
+ * are valid upload types (see uploadMiddleware) but have no meaningful
+ * single "extracted text" (an image needs OCR, a zip is a whole archive of
+ * arbitrary files), so this throws a clear, expected error for them
+ * rather than attempting something. Every caller already treats an
+ * extraction failure as non-fatal — checkExtractability turns it into a
+ * plain warning, buildCourseChunks/buildAssignmentChunks just skip the
+ * file — exactly the same tolerant handling an image-only PDF scan (zero
+ * extractable text, not an error) already gets.
  */
 async function extractText(filePath, fileType) {
   if (fileType === "pdf") return extractTextFromPdf(filePath);
   if (fileType === "docx") return extractTextFromDocx(filePath);
   if (fileType === "pptx") return extractTextFromPptx(filePath);
+  if (fileType === "txt") return extractTextFromTxt(filePath);
+  if (["jpg", "jpeg", "png", "zip"].includes(fileType)) {
+    throw new Error(`Text extraction is not supported for ${fileType.toUpperCase()} files`);
+  }
   throw new Error(`Unsupported file type for text extraction: ${fileType}`);
 }
 
@@ -142,6 +164,77 @@ function selectRelevantChunks(chunksWithSource, query, topK = 5) {
     .slice(0, topK);
 }
 
+/**
+ * Computes {chunkIndex, text, vector} for every chunk of `text`, via
+ * Gemini's embedding API (services/ai/embeddings.js) — the one-time cost
+ * paid at upload/replace time (in the background, so a teacher's upload
+ * response never waits on a network call — see materialController.js),
+ * not on every chat message. Tolerant of any failure (API down, not
+ * configured, rate-limited): returns `[]` rather than throwing, the exact
+ * same philosophy as checkExtractability.js — a missing embedding just
+ * degrades that material's retrieval back to keyword overlap, it never
+ * breaks the upload or the chatbot.
+ */
+async function computeChunkEmbeddings(text) {
+  const chunks = chunkText(text);
+  if (chunks.length === 0) return [];
+
+  try {
+    const vectors = await embedTexts(chunks);
+    return chunks.map((chunkStr, i) => ({ chunkIndex: i, text: chunkStr, vector: vectors[i] }));
+  } catch (err) {
+    console.warn(`[Embeddings] Failed to compute chunk embeddings: ${err.message}`);
+    return [];
+  }
+}
+
+// Cosine-similarity floor for a chunk to count as "relevant" — genuinely
+// on-topic chunks against text-embedding-004 typically score well above
+// this; unrelated content usually falls below it. Deliberately a fixed
+// constant rather than per-course tunable, matching this project's
+// existing "simple, not fully general" scoping calls elsewhere.
+const SEMANTIC_SIMILARITY_THRESHOLD = 0.5;
+
+/**
+ * RAG step 3, upgraded: semantic (embedding cosine-similarity) selection
+ * when precomputed vectors are available, degrading to the original
+ * keyword-overlap `selectRelevantChunks` otherwise — either because no
+ * chunk in this pool has a vector yet (a material uploaded before
+ * embeddings existed, or its background embedding job hasn't finished),
+ * or because embedding the query itself failed at request time (API
+ * down/rate-limited). Chunks WITHOUT a vector are still ranked by keyword
+ * overlap rather than silently dropped, so a legacy material doesn't just
+ * vanish from retrieval until it's re-uploaded.
+ */
+async function selectRelevantChunksSemantic(chunksWithSource, query, topK = 5) {
+  const withVectors = chunksWithSource.filter((c) => c.vector);
+  const withoutVectors = chunksWithSource.filter((c) => !c.vector);
+
+  if (withVectors.length === 0) {
+    return selectRelevantChunks(chunksWithSource, query, topK);
+  }
+
+  let semanticResults;
+  try {
+    const queryVector = await embedQuery(query);
+    semanticResults = withVectors
+      .map((c) => ({ ...c, score: cosineSimilarity(queryVector, c.vector) }))
+      .filter((c) => c.score > SEMANTIC_SIMILARITY_THRESHOLD)
+      .sort((a, b) => b.score - a.score);
+  } catch (err) {
+    // Embedding the query failed at request time — fall back to pure
+    // keyword overlap across EVERY chunk (vectors or not), exactly the
+    // pre-embeddings behavior, so a transient failure never breaks
+    // retrieval outright.
+    console.warn(`[Embeddings] Failed to embed query, falling back to keyword overlap: ${err.message}`);
+    return selectRelevantChunks(chunksWithSource, query, topK);
+  }
+
+  const keywordResults = withoutVectors.length > 0 ? selectRelevantChunks(withoutVectors, query, topK) : [];
+
+  return [...semanticResults, ...keywordResults].slice(0, topK);
+}
+
 // Crude singular/plural normalization ("slides" -> "slide") so a question
 // naming a material doesn't miss it purely over pluralization — good enough
 // at this project's scale without a real stemmer.
@@ -173,12 +266,83 @@ function findMentionedMaterials(question, materials) {
   });
 }
 
+// A dedicated, stricter floor for answer-to-chunk similarity — deliberately
+// NOT the same SEMANTIC_SIMILARITY_THRESHOLD selectRelevantChunksSemantic
+// uses for query-to-chunk retrieval, since these are two different
+// comparisons with different score distributions. Confirmed live: a
+// materials-listing answer that only ever MENTIONS a material's title
+// ("...uploaded: 1. real_test.txt 2. Recursion Semantic Test") — never
+// discussing that material's actual content — still scored 0.62 against
+// the recursion chunk, comfortably past 0.5, just from the word
+// "Recursion" appearing in both. 0.65 clears that specific collision
+// while still comfortably passing every genuine case measured (0.88 for
+// an answer actually built from that chunk's content; 0.77/0.78 for an
+// answer that genuinely covered two topics at once).
+const SOURCE_ATTRIBUTION_FLOOR = 0.65;
+
+// How far below the single best-matching chunk's score another candidate
+// is still allowed to be and count as a genuine, independent source (not
+// just "same general subject as the one the answer actually came from").
+// A flat floor alone doesn't fully separate this either — confirmed live:
+// an answer entirely about recursion scored 0.88 against the real
+// recursion chunk it came from, but still scored 0.59 against a
+// completely unrelated hashing chunk. Same-domain technical prose (two CS
+// topics explained in a similar textbook register) shares an elevated
+// baseline similarity regardless of genuine topical overlap; the gap to
+// the actual source (0.3 in that case) is what's actually discriminative.
+// A second live case where the answer genuinely covered two topics scored
+// 0.768/0.781 — a ~0.01 gap — confirming this margin doesn't wrongly
+// exclude a second topic the answer truly did draw from.
+const SOURCE_ATTRIBUTION_MARGIN = 0.15;
+
+/**
+ * Fixes the citation-misattribution imprecision CLAUDE.md previously
+ * documented as unfixed ("Message.sources is set whenever any chunk
+ * scored non-zero relevance... isn't cheaply knowable from response text
+ * alone"). It IS cheaply knowable now, with embeddings: instead of citing
+ * every chunk that merely matched the QUESTION (the old, buggy signal —
+ * the AI might have actually answered from COURSE MATERIALS or YOUR
+ * PERFORMANCE instead), this embeds the ANSWER itself and keeps only
+ * chunks that are (a) above SOURCE_ATTRIBUTION_FLOOR, AND (b) within
+ * SOURCE_ATTRIBUTION_MARGIN of the single best-matching chunk — see both
+ * constants' own comments for why a flat floor alone isn't discriminative
+ * enough. Chunks without a precomputed
+ * vector are kept as-is (can't classify them without one) — same
+ * graceful-degradation posture as selectRelevantChunksSemantic. On any
+ * embedding failure, returns every candidate unchanged rather than
+ * silently dropping real citations — a false attribution is a cosmetic
+ * imprecision; losing a true one is worse.
+ */
+async function classifyGenuineSources(answerText, relevantChunks) {
+  const withVectors = relevantChunks.filter((c) => c.vector);
+  if (withVectors.length === 0) return relevantChunks;
+
+  try {
+    const answerVector = await embedQuery(answerText);
+    const scored = withVectors.map((c) => ({ ...c, _answerScore: cosineSimilarity(answerVector, c.vector) }));
+    const bestScore = Math.max(...scored.map((c) => c._answerScore));
+
+    const genuine = scored.filter(
+      (c) => c._answerScore >= SOURCE_ATTRIBUTION_FLOOR && c._answerScore >= bestScore - SOURCE_ATTRIBUTION_MARGIN
+    );
+    const withoutVectors = relevantChunks.filter((c) => !c.vector);
+    return [...genuine, ...withoutVectors];
+  } catch (err) {
+    console.warn(`[Embeddings] Failed to classify genuine sources, keeping all candidates: ${err.message}`);
+    return relevantChunks;
+  }
+}
+
 module.exports = {
   extractTextFromPdf,
   extractTextFromDocx,
   extractTextFromPptx,
+  extractTextFromTxt,
   extractText,
   chunkText,
   selectRelevantChunks,
+  selectRelevantChunksSemantic,
+  classifyGenuineSources,
+  computeChunkEmbeddings,
   findMentionedMaterials,
 };

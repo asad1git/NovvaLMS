@@ -1,77 +1,104 @@
 const asyncHandler = require("express-async-handler");
 const { parse } = require("csv-parse/sync");
 const Course = require("../models/Course");
+const CourseOffering = require("../models/CourseOffering");
 const Enrollment = require("../models/Enrollment");
 const User = require("../models/User");
-const { assertCourseAccess, assertCourseManager } = require("../utils/courseAccess");
+const { assertCourseAccess } = require("../utils/courseAccess");
+const { flattenOffering } = require("./offeringController");
 
 /**
- * US-03 — POST /api/courses (Admin only)
+ * POST /api/courses (Admin only)
+ * Creates a catalog entry ONLY — no teacher, no term. A course now exists
+ * in the catalog independent of who teaches it or when; assigning a
+ * teacher+term is the separate POST /api/offerings step.
  */
 const createCourse = asyncHandler(async (req, res) => {
-  const { title, code, description, teacherId } = req.body;
+  const { title, code, description, creditHours, prerequisites, departmentId } = req.body;
 
-  if (!title || !code || !teacherId) {
+  if (!title || !code) {
     res.status(400);
-    throw new Error("Title, code, and teacherId are required");
-  }
-
-  const teacher = await User.findOne({ _id: teacherId, role: "teacher" });
-  if (!teacher) {
-    res.status(400);
-    throw new Error("teacherId must belong to an existing teacher account");
+    throw new Error("Title and code are required");
   }
 
   const course = await Course.create({
     title,
     code: code.toUpperCase(),
     description,
-    teacher: teacher._id,
+    creditHours: creditHours ? Number(creditHours) : undefined,
+    prerequisites: prerequisites || [],
+    department: departmentId || null,
   });
-
   res.status(201).json({ success: true, data: course });
 });
 
 /**
- * GET /api/courses
- * Role-scoped: an Admin sees every course, a Teacher sees only the courses
- * they teach, a Student sees only courses they're enrolled in.
+ * GET /api/courses/catalog (Admin only) — the plain catalog, used by the
+ * offering-creation dropdown ("which catalog course is this an offering
+ * of"). Deliberately a different path from GET /api/courses below, which
+ * returns role-scoped OFFERINGS, not catalog entries — the two are not
+ * interchangeable.
  */
-const getCourses = asyncHandler(async (req, res) => {
-  let courses;
-
-  if (req.user.role === "admin") {
-    courses = await Course.find().populate("teacher", "name email").sort({ createdAt: -1 });
-  } else if (req.user.role === "teacher") {
-    courses = await Course.find({ teacher: req.user._id }).sort({ createdAt: -1 });
-  } else {
-    const courseIds = (await Enrollment.find({ student: req.user._id }).select("course")).map(
-      (e) => e.course
-    );
-    courses = await Course.find({ _id: { $in: courseIds } })
-      .populate("teacher", "name email")
-      .sort({ createdAt: -1 });
-  }
-
+const listCatalogCourses = asyncHandler(async (req, res) => {
+  const courses = await Course.find().sort({ code: 1 });
   res.status(200).json({ success: true, data: courses });
 });
 
 /**
- * GET /api/courses/:id
+ * GET /api/courses
+ * Role-scoped, exactly as before this pass: an Admin sees every offering,
+ * a Teacher sees only the offerings they teach, a Student sees only
+ * offerings they're enrolled in — just backed by CourseOffering now
+ * instead of Course directly, flattened back into the same shape every
+ * existing frontend caller already expects (see flattenOffering's own
+ * comment for why). A Registrar sees every offering too, same as an
+ * Admin — they manage registration/offerings across the board, not one
+ * teacher's own courses.
+ */
+const getCourses = asyncHandler(async (req, res) => {
+  let offerings;
+
+  if (req.user.role === "admin" || req.user.role === "registrar") {
+    offerings = await CourseOffering.find()
+      .populate("course", "title code description")
+      .populate("teacher", "name email")
+      .sort({ createdAt: -1 });
+  } else if (req.user.role === "teacher") {
+    offerings = await CourseOffering.find({ teacher: req.user._id })
+      .populate("course", "title code description")
+      .sort({ createdAt: -1 });
+  } else {
+    const offeringIds = (await Enrollment.find({ student: req.user._id }).select("courseOffering")).map(
+      (e) => e.courseOffering
+    );
+    offerings = await CourseOffering.find({ _id: { $in: offeringIds } })
+      .populate("course", "title code description")
+      .populate("teacher", "name email")
+      .sort({ createdAt: -1 });
+  }
+
+  res.status(200).json({ success: true, data: offerings.map(flattenOffering) });
+});
+
+/**
+ * GET /api/courses/:id — :id is a CourseOffering id (see courseAccess.js).
  */
 const getCourseById = asyncHandler(async (req, res) => {
-  const course = await assertCourseAccess(req.user, res, req.params.id);
-  res.status(200).json({ success: true, data: course });
+  const offering = await assertCourseAccess(req.user, res, req.params.id);
+  res.status(200).json({ success: true, data: flattenOffering(offering) });
 });
 
 /**
  * US-03 — POST /api/courses/:id/enroll/csv (Admin only)
- * The CSV must have an "email" column. This enrolls existing Student
- * accounts only — it never creates accounts (that's US-01, via POST /api/users).
+ * :id is a CourseOffering id — enrollment is inherently offering-level
+ * (a real registration is into a specific section/term, not "the
+ * course" in the abstract). The CSV must have an "email" column. This
+ * enrolls existing Student accounts only — it never creates accounts
+ * (that's US-01, via POST /api/users).
  */
 const bulkEnrollFromCSV = asyncHandler(async (req, res) => {
-  const course = await Course.findById(req.params.id);
-  if (!course) {
+  const offering = await CourseOffering.findById(req.params.id);
+  if (!offering) {
     res.status(404);
     throw new Error("Course not found");
   }
@@ -108,7 +135,12 @@ const bulkEnrollFromCSV = asyncHandler(async (req, res) => {
     }
 
     try {
-      await Enrollment.create({ student: student._id, course: course._id });
+      await Enrollment.create({ student: student._id, courseOffering: offering._id });
+      // Admin enrollment is an override — never capacity-checked, unlike
+      // registrationController's self-service path — but enrolledCount
+      // still needs to reflect it, so "seats remaining" stays accurate
+      // regardless of which path put a student in the seat.
+      await CourseOffering.updateOne({ _id: offering._id }, { $inc: { enrolledCount: 1 } });
       enrolled.push(email);
     } catch (err) {
       if (err.code === 11000) {
@@ -123,23 +155,38 @@ const bulkEnrollFromCSV = asyncHandler(async (req, res) => {
 });
 
 /**
- * GET /api/courses/:id/enrollments — class roster.
- * Deliberately admin/owning-teacher only (assertCourseManager, not
- * assertCourseAccess) — a Student must never see their classmates' info.
+ * GET /api/courses/:id/enrollments — class roster. :id is a CourseOffering
+ * id. Deliberately admin/registrar/owning-teacher only — a Student must
+ * never see their classmates' info. Checked inline rather than via the
+ * shared assertCourseManager (used by grading too) specifically so
+ * widening this to Registrar doesn't also widen grading access, which is
+ * out of a Registrar's scope per the roadmap doc ("owns terms, offerings,
+ * registration rules" — not grading).
  */
 const getEnrollments = asyncHandler(async (req, res) => {
-  const course = await Course.findById(req.params.id);
-  if (!course) {
+  const offering = await CourseOffering.findById(req.params.id);
+  if (!offering) {
     res.status(404);
     throw new Error("Course not found");
   }
-  assertCourseManager(req.user, res, course);
+  const isOwningTeacher = req.user.role === "teacher" && String(offering.teacher) === String(req.user._id);
+  if (!["admin", "registrar"].includes(req.user.role) && !isOwningTeacher) {
+    res.status(403);
+    throw new Error("Only an admin, registrar, or the course's teacher can view this roster");
+  }
 
-  const enrollments = await Enrollment.find({ course: course._id })
+  const enrollments = await Enrollment.find({ courseOffering: offering._id })
     .populate("student", "name email")
     .sort({ enrolledAt: -1 });
 
   res.status(200).json({ success: true, data: enrollments });
 });
 
-module.exports = { createCourse, getCourses, getCourseById, bulkEnrollFromCSV, getEnrollments };
+module.exports = {
+  createCourse,
+  listCatalogCourses,
+  getCourses,
+  getCourseById,
+  bulkEnrollFromCSV,
+  getEnrollments,
+};

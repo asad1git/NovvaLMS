@@ -18,6 +18,15 @@ const analyticsRoutes = require("./routes/analyticsRoutes");
 const parentLinkRoutes = require("./routes/parentLinkRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const attendanceRoutes = require("./routes/attendanceRoutes");
+const assignmentRoutes = require("./routes/assignmentRoutes");
+const termRoutes = require("./routes/termRoutes");
+const offeringRoutes = require("./routes/offeringRoutes");
+const transcriptRoutes = require("./routes/transcriptRoutes");
+const registrationRoutes = require("./routes/registrationRoutes");
+const departmentRoutes = require("./routes/departmentRoutes");
+const advisorLinkRoutes = require("./routes/advisorLinkRoutes");
+const programRoutes = require("./routes/programRoutes");
+const degreeAuditRoutes = require("./routes/degreeAuditRoutes");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 
 const app = express();
@@ -53,6 +62,15 @@ app.use("/api/analytics", analyticsRoutes);
 app.use("/api/parent-links", parentLinkRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/attendance", attendanceRoutes);
+app.use("/api/assignments", assignmentRoutes);
+app.use("/api/terms", termRoutes);
+app.use("/api/offerings", offeringRoutes);
+app.use("/api/transcript", transcriptRoutes);
+app.use("/api/registration", registrationRoutes);
+app.use("/api/departments", departmentRoutes);
+app.use("/api/advisor-links", advisorLinkRoutes);
+app.use("/api/programs", programRoutes);
+app.use("/api/degree-audit", degreeAuditRoutes);
 
 // ─── Error handling (must be last) ───
 app.use(notFound);

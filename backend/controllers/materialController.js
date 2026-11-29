@@ -1,53 +1,46 @@
 const fs = require("fs");
 const path = require("path");
 const asyncHandler = require("express-async-handler");
-const Course = require("../models/Course");
+const CourseOffering = require("../models/CourseOffering");
 const Material = require("../models/Material");
 const { assertCourseAccess, assertCourseManager } = require("../utils/courseAccess");
 const { MATERIALS_DIR } = require("../middleware/uploadMiddleware");
-const { extractText } = require("../services/ragEngine");
 const { verifyFileSignature } = require("../utils/verifyFileSignature");
-
-// Below this many characters of extracted text, treat the file as
-// effectively empty for AI purposes — a real slide can legitimately be
-// short ("Introduction to Data Structures"), so this only needs to catch
-// genuinely broken/blank files, not warn on every terse-but-real one.
-const MIN_EXTRACTABLE_CHARS = 20;
+const { checkExtractability } = require("../utils/checkExtractability");
+const { computeChunkEmbeddings } = require("../services/ragEngine");
 
 /**
- * Attempts extraction right away so a teacher learns immediately if a file
- * has no usable text, instead of a student hitting it later via the
- * chatbot or AI quiz generation. Never blocks the upload — a warning, not
- * a rejection, since a human should decide whether an image-heavy deck is
- * still worth keeping as-is.
+ * Fire-and-forget — a Gemini embedding call shouldn't make a teacher wait
+ * on the upload/replace response any more than AI grading makes a student
+ * wait on their quiz submission. Any failure is swallowed by
+ * computeChunkEmbeddings itself (returns [], never throws), so this only
+ * ever either sets real embeddings or leaves the material to keyword-
+ * overlap retrieval — never breaks the request that triggered it.
  */
-async function checkExtractability(filePath, fileType) {
-  try {
-    const text = await extractText(filePath, fileType);
-    if (!text || text.trim().length < MIN_EXTRACTABLE_CHARS) {
-      return "This file has little or no extractable text — the AI chatbot and quiz generation " +
-        "won't be able to use it. It may be empty, corrupted, or an image-only scan.";
-    }
-    return null;
-  } catch (err) {
-    return `This file could not be read (${err.message}) — the AI chatbot and quiz generation won't be able to use it.`;
-  }
+function embedMaterialInBackground(materialId, text) {
+  computeChunkEmbeddings(text)
+    .then((embeddings) => {
+      if (embeddings.length > 0) {
+        return Material.updateOne({ _id: materialId }, { embeddings });
+      }
+    })
+    .catch(() => {});
 }
 
 /**
  * US-04 — POST /api/courses/:id/materials (Admin or the course's Teacher)
  */
 const uploadMaterial = asyncHandler(async (req, res) => {
-  const course = await Course.findById(req.params.id);
-  if (!course) {
+  const offering = await CourseOffering.findById(req.params.id);
+  if (!offering) {
     res.status(404);
     throw new Error("Course not found");
   }
-  assertCourseManager(req.user, res, course);
+  assertCourseManager(req.user, res, offering);
 
   if (!req.file) {
     res.status(400);
-    throw new Error("A PDF, PPTX, or DOCX file is required (field name: file, max 20MB)");
+    throw new Error("A PDF, PPTX, DOCX, TXT, JPG, PNG, or ZIP file is required (field name: file, max 20MB)");
   }
 
   const fileType = path.extname(req.file.originalname).slice(1).toLowerCase();
@@ -64,10 +57,10 @@ const uploadMaterial = asyncHandler(async (req, res) => {
     throw new Error(signatureMismatch);
   }
 
-  const textExtractionWarning = await checkExtractability(filePath, fileType);
+  const { warning: textExtractionWarning, text } = await checkExtractability(filePath, fileType);
 
   const material = await Material.create({
-    course: course._id,
+    courseOffering: offering._id,
     uploadedBy: req.user._id,
     title: req.body.title || req.file.originalname,
     fileName: req.file.originalname,
@@ -78,6 +71,8 @@ const uploadMaterial = asyncHandler(async (req, res) => {
   });
 
   res.status(201).json({ success: true, data: material });
+
+  embedMaterialInBackground(material._id, text);
 });
 
 /**
@@ -85,8 +80,8 @@ const uploadMaterial = asyncHandler(async (req, res) => {
  * enrolled Student.
  */
 const getMaterials = asyncHandler(async (req, res) => {
-  const course = await assertCourseAccess(req.user, res, req.params.id);
-  const materials = await Material.find({ course: course._id }).sort({ createdAt: -1 });
+  const offering = await assertCourseAccess(req.user, res, req.params.id);
+  const materials = await Material.find({ courseOffering: offering._id }).sort({ createdAt: -1 });
   res.status(200).json({ success: true, data: materials });
 });
 
@@ -102,7 +97,7 @@ const downloadMaterial = asyncHandler(async (req, res) => {
     res.status(404);
     throw new Error("Material not found");
   }
-  await assertCourseAccess(req.user, res, material.course);
+  await assertCourseAccess(req.user, res, material.courseOffering);
 
   const filePath = path.join(MATERIALS_DIR, material.fileUrl);
   res.download(filePath, material.fileName);
@@ -125,12 +120,12 @@ const replaceMaterial = asyncHandler(async (req, res) => {
     throw new Error("Material not found");
   }
 
-  const course = await Course.findById(material.course);
-  assertCourseManager(req.user, res, course);
+  const offering = await CourseOffering.findById(material.courseOffering);
+  assertCourseManager(req.user, res, offering);
 
   if (!req.file) {
     res.status(400);
-    throw new Error("A PDF, PPTX, or DOCX file is required (field name: file, max 20MB)");
+    throw new Error("A PDF, PPTX, DOCX, TXT, JPG, PNG, or ZIP file is required (field name: file, max 20MB)");
   }
 
   const fileType = path.extname(req.file.originalname).slice(1).toLowerCase();
@@ -143,7 +138,7 @@ const replaceMaterial = asyncHandler(async (req, res) => {
     throw new Error(signatureMismatch);
   }
 
-  const textExtractionWarning = await checkExtractability(filePath, fileType);
+  const { warning: textExtractionWarning, text } = await checkExtractability(filePath, fileType);
 
   const oldFileUrl = material.fileUrl;
 
@@ -152,12 +147,15 @@ const replaceMaterial = asyncHandler(async (req, res) => {
   material.fileType = fileType;
   material.fileSize = req.file.size;
   material.textExtractionWarning = textExtractionWarning;
+  material.embeddings = []; // stale — computed fresh below for the new content, never left pointing at the old file's text
   if (req.body.title) material.title = req.body.title;
   await material.save();
 
   fs.unlink(path.join(MATERIALS_DIR, oldFileUrl), () => {}); // best-effort — only after the new file is safely attached
 
   res.status(200).json({ success: true, data: material });
+
+  embedMaterialInBackground(material._id, text);
 });
 
 /**
@@ -170,8 +168,8 @@ const deleteMaterial = asyncHandler(async (req, res) => {
     throw new Error("Material not found");
   }
 
-  const course = await Course.findById(material.course);
-  assertCourseManager(req.user, res, course);
+  const offering = await CourseOffering.findById(material.courseOffering);
+  assertCourseManager(req.user, res, offering);
 
   fs.unlink(path.join(MATERIALS_DIR, material.fileUrl), () => {}); // best-effort
   await material.deleteOne();
