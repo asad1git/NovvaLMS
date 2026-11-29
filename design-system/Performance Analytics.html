@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Performance Analytics — Novva LMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<style>
+:root{
+  --navy:#1F3864;--navy-d:#152847;--blue:#2E75B6;--blue-bg:#E6F1FB;
+  --grey:#F4F6F9;--white:#fff;
+  --danger:#A32D2D;--danger-bg:#fdf0f0;
+  --success:#1E8449;--success-bg:#EAF3DE;
+  --amber:#f39c12;--amber-bg:#FAEEDA;--amber-text:#633806;
+  --border:#e2e8f0;--text:#1a2332;--muted:#64748b;
+  --r:8px;--sh:0 1px 4px rgba(0,0,0,.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;font-size:14px;color:var(--text)}
+.app{display:flex;height:100vh}
+
+/* ── APP SIDEBAR ── */
+.app-sidebar{width:200px;min-width:200px;height:100vh;background:var(--navy);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.sb-brand{display:flex;align-items:center;gap:10px;padding:18px 16px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo-mark{width:36px;height:36px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.brand-name{font-size:14px;font-weight:700;color:#fff}
+.brand-role{font-size:11px;color:rgba(255,255,255,.42)}
+.sb-nav{flex:1;padding:10px 0}
+.nav-link{display:flex;align-items:center;gap:9px;padding:9px 16px;color:rgba(255,255,255,.65);text-decoration:none;font-size:13px;font-weight:500;border-left:3px solid transparent;cursor:pointer;transition:all .15s;user-select:none}
+.nav-link i{font-size:17px;flex-shrink:0}
+.nav-link:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-link.active{background:rgba(255,255,255,.1);color:#fff;border-left-color:var(--blue)}
+.sb-foot{padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.nav-link.logout:hover{background:rgba(163,45,45,.2);color:#f99}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;min-width:0;height:100vh;overflow:hidden}
+
+/* ── FILTER SIDEBAR ── */
+.filter-sidebar{width:196px;min-width:196px;background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+.fs-header{padding:16px 18px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.fs-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:2px}
+.fs-sub{font-size:11px;color:var(--muted)}
+.fs-list{flex:1;overflow-y:auto;padding:10px}
+
+.filter-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:var(--r);
+  cursor:pointer;transition:all .15s;
+  border:1.5px solid transparent;margin-bottom:4px;
+}
+.filter-item:hover{background:var(--grey)}
+.filter-item.active{background:var(--blue-bg);border-color:var(--blue)}
+.fi-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.fi-label{font-size:13px;font-weight:500;color:var(--text)}
+.fi-sub{font-size:10px;color:var(--muted);margin-top:1px}
+.filter-item.active .fi-label{color:var(--navy);font-weight:600}
+
+.fs-divider{height:1px;background:var(--border);margin:8px 10px}
+.fs-footer{padding:12px 14px;border-top:1px solid var(--border);flex-shrink:0}
+.fs-footer-note{font-size:11px;color:var(--muted);line-height:1.5}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;padding:24px;background:var(--grey);min-width:0}
+
+/* Top bar */
+.content-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.content-title{font-size:20px;font-weight:700;color:var(--navy)}
+.content-sub{font-size:13px;color:var(--muted);margin-top:2px}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.user-chip{display:flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--border);border-radius:20px;padding:5px 12px 5px 6px}
+.user-av{width:26px;height:26px;background:var(--amber-text);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0}
+.user-name{font-size:12px;font-weight:600;color:var(--text)}
+
+/* Stat cards */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stat-card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:16px 18px;box-shadow:var(--sh);transition:box-shadow .2s}
+.stat-card:hover{box-shadow:0 3px 12px rgba(0,0,0,.09)}
+.sc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.sc-icon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.sc-trend{font-size:11px;font-weight:600;display:flex;align-items:center;gap:2px;border-radius:10px;padding:2px 7px}
+.trend-up{background:var(--success-bg);color:var(--success)}
+.trend-dn{background:var(--danger-bg);color:var(--danger)}
+.trend-neu{background:var(--grey);color:var(--muted)}
+.sc-val{font-size:28px;font-weight:800;color:var(--text);line-height:1;margin-bottom:3px}
+.sc-lbl{font-size:12px;color:var(--muted)}
+
+/* Charts row */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:20px;box-shadow:var(--sh)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-title{font-size:13px;font-weight:700;color:var(--navy)}
+.card-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.chart-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-swatch{width:14px;height:3px;border-radius:2px}
+
+/* Bar chart */
+.bar-chart{display:flex;flex-direction:column;gap:9px}
+.bar-row{display:flex;align-items:center;gap:10px}
+.bar-label{font-size:12px;color:var(--text);width:160px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.bar-label-sub{font-size:10px;color:var(--muted)}
+.bar-track{flex:1;height:12px;background:#e9ecef;border-radius:6px;overflow:visible;position:relative}
+.bar-fill{height:100%;border-radius:6px;transition:width .6s cubic-bezier(.4,0,.2,1);position:relative;display:flex;align-items:center;justify-content:flex-end;padding-right:0}
+.bar-val{position:absolute;right:-30px;font-size:11px;font-weight:700;white-space:nowrap}
+.bar-green{background:linear-gradient(90deg,#27ae60,#1e8449)}
+.bar-amber{background:linear-gradient(90deg,#f39c12,#e67e22)}
+.bar-red{background:linear-gradient(90deg,#e74c3c,#a32d2d)}
+
+/* Bar chart legend row */
+.legend-row{display:flex;gap:14px;margin-bottom:14px;font-size:11px;font-weight:500}
+.lchip{display:flex;align-items:center;gap:5px}
+.ldot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* SVG Trend */
+.trend-svg-wrap{width:100%;overflow:hidden}
+
+/* Weak topics */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.section-title{font-size:15px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:8px}
+.weak-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.weak-card{background:var(--white);border:1.5px solid #f5c2c2;border-radius:var(--r);padding:18px;box-shadow:0 1px 4px rgba(163,45,45,.07);transition:box-shadow .2s}
+.weak-card:hover{box-shadow:0 3px 14px rgba(163,45,45,.12)}
+.wc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
+.wc-name{font-size:14px;font-weight:700;color:var(--danger)}
+.wc-pct{font-size:24px;font-weight:800;color:var(--danger)}
+.wc-meta{font-size:11px;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.wc-course-tag{background:var(--danger-bg);color:var(--danger);font-size:10px;font-weight:700;border-radius:3px;padding:1px 6px}
+.wc-bar-track{height:7px;background:#fad5d5;border-radius:4px;overflow:hidden;margin-bottom:12px}
+.wc-bar-fill{height:100%;background:var(--danger);border-radius:4px;transition:width .5s ease}
+.wc-tip{font-size:12px;color:#7a2020;background:#fff5f5;border-radius:5px;padding:10px 12px;line-height:1.55;border-left:3px solid #f5c2c2}
+.wc-tip-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--danger);margin-bottom:4px;display:flex;align-items:center;gap:4px}
+
+/* No weak topics success */
+.no-weak{background:var(--success-bg);border:1.5px solid #b7dca0;border-radius:var(--r);padding:22px 24px;display:flex;align-items:center;gap:16px}
+.nw-icon{width:52px;height:52px;background:#c8e6b8;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--success);flex-shrink:0}
+.nw-title{font-size:15px;font-weight:700;color:var(--success);margin-bottom:4px}
+.nw-sub{font-size:13px;color:#3d6b30}
+
+/* Animated score summary ring (mini) */
+.mini-ring-row{display:flex;gap:16px;margin-bottom:2px}
+.mini-ring{position:relative;width:52px;height:52px;flex-shrink:0}
+.mini-ring svg{transform:rotate(-90deg)}
+.mr-bg{fill:none;stroke:#e9ecef;stroke-width:6}
+.mr-fg{fill:none;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1)}
+.mr-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:10px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.animated{animation:fadeIn .22s ease}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ══ APP NAV SIDEBAR ══ -->
+<aside class="app-sidebar">
+  <div class="sb-brand">
+    <div class="logo-mark">NL</div>
+    <div><div class="brand-name">Novva LMS</div><div class="brand-role">Student</div></div>
+  </div>
+  <nav class="sb-nav">
+    <a class="nav-link" href="Student Dashboard.html"><i class="ti ti-layout-dashboard"></i>Dashboard</a>
+    <a class="nav-link" href="Student Dashboard.html"><i class="ti ti-books"></i>My Courses</a>
+    <a class="nav-link" href="Student Dashboard.html"><i class="ti ti-report"></i>My Results</a>
+    <a class="nav-link active"><i class="ti ti-chart-bar"></i>Analytics</a>
+    <a class="nav-link" href="AI Chatbot.html"><i class="ti ti-robot"></i>AI Chatbot</a>
+  </nav>
+  <div class="sb-foot">
+    <a class="nav-link logout" href="Login Page.html"><i class="ti ti-logout"></i>Logout</a>
+  </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+  <!-- ── FILTER SIDEBAR ── -->
+  <div class="filter-sidebar">
+    <div class="fs-header">
+      <div class="fs-title">Course Filter</div>
+      <div class="fs-sub">Filter analytics by course</div>
+    </div>
+    <div class="fs-list" id="filter-list"></div>
+    <div class="fs-footer">
+      <div class="fs-footer-note">Data reflects completed quizzes and teacher-approved grades only.</div>
+    </div>
+  </div>
+
+  <!-- ── CONTENT ── -->
+  <div class="content" id="content-area">
+    <!-- rendered by JS -->
+  </div>
+
+</div>
+</div>
+
+<script>
+// ── ANALYTICS DATA ──
+const COURSES = [
+  { code:'all',  name:'All Courses',           color:'#1F3864', icon:'ti-grid-dots' },
+  { code:'CS-301', name:'Data Structures',       color:'#2E75B6', icon:'ti-binary-tree' },
+  { code:'SE-401', name:'Software Engineering',  color:'#1E8449', icon:'ti-layers-difference' },
+  { code:'DS-201', name:'Data Science',          color:'#f39c12', icon:'ti-chart-scatter' },
+  { code:'AI-501', name:'Artificial Intelligence',color:'#8e44ad', icon:'ti-brain' },
+];
+
+const DATA = {
+  all: {
+    stats: { attempted:8, average:75, best:91, weak:3 },
+    topics: [
+      {name:'SDLC Models',      course:'SE-401', pct:90, color:'#1E8449'},
+      {name:'Design Patterns',  course:'SE-401', pct:88, color:'#1E8449'},
+      {name:'Arrays & Searching',course:'CS-301',pct:85, color:'#2E75B6'},
+      {name:'AI Fundamentals',  course:'AI-501', pct:78, color:'#8e44ad'},
+      {name:'Agile Methods',    course:'SE-401', pct:78, color:'#1E8449'},
+      {name:'Linked Lists',     course:'CS-301', pct:72, color:'#2E75B6'},
+      {name:'Stacks & Queues',  course:'CS-301', pct:65, color:'#2E75B6'},
+      {name:'Python Basics',    course:'DS-201', pct:68, color:'#f39c12'},
+      {name:'ML Basics',        course:'AI-501', pct:62, color:'#8e44ad'},
+      {name:'Data Wrangling',   course:'DS-201', pct:55, color:'#f39c12'},
+      {name:'Trees & Graphs',   course:'CS-301', pct:45, color:'#2E75B6'},
+      {name:'Visualization',    course:'DS-201', pct:48, color:'#f39c12'},
+    ],
+    trend: [
+      {label:'CS-301', scores:[85,72,70], color:'#2E75B6'},
+      {label:'SE-401', scores:[90,88,91], color:'#1E8449'},
+      {label:'DS-201', scores:[68,55],    color:'#f39c12'},
+      {label:'AI-501', scores:[78,82],    color:'#8e44ad'},
+    ],
+    weak: [
+      {name:'Trees & Graphs',  course:'CS-301', pct:45, tip:'Revisit BFS/DFS traversal in Lecture 4 — Trees & Graphs. Try drawing traversal steps manually for a tree with 8 nodes before moving to code.'},
+      {name:'Data Wrangling',  course:'DS-201', pct:55, tip:'Re-read Chapter 3 (Pandas Merge & GroupBy). Work through the join-type exercises in the Lab Manual — focus on left vs inner vs outer joins.'},
+      {name:'Visualization',   course:'DS-201', pct:48, tip:'Study the Matplotlib & Seaborn cheat sheet in Chapter 4. Practice choosing the right chart type: bar for comparisons, scatter for correlation, line for trends.'},
+    ]
+  },
+  'CS-301': {
+    stats: { attempted:3, average:76, best:85, weak:1 },
+    topics: [
+      {name:'Arrays & Searching',course:'CS-301',pct:85,color:'#2E75B6'},
+      {name:'Linked Lists',      course:'CS-301',pct:72,color:'#2E75B6'},
+      {name:'Stacks & Queues',   course:'CS-301',pct:65,color:'#2E75B6'},
+      {name:'Trees & Graphs',    course:'CS-301',pct:45,color:'#2E75B6'},
+    ],
+    trend: [{label:'CS-301', scores:[85,72,70], color:'#2E75B6'}],
+    weak: [
+      {name:'Trees & Graphs', course:'CS-301', pct:45, tip:'Revisit BFS/DFS traversal in Lecture 4 — Trees & Graphs. Try drawing traversal steps manually for a tree with 8 nodes before moving to code.'},
+    ]
+  },
+  'SE-401': {
+    stats: { attempted:2, average:89, best:91, weak:0 },
+    topics: [
+      {name:'SDLC Models',    course:'SE-401', pct:90, color:'#1E8449'},
+      {name:'Design Patterns',course:'SE-401', pct:88, color:'#1E8449'},
+      {name:'Agile Methods',  course:'SE-401', pct:78, color:'#1E8449'},
+      {name:'UML Diagrams',   course:'SE-401', pct:82, color:'#1E8449'},
+    ],
+    trend: [{label:'SE-401', scores:[90,88,91], color:'#1E8449'}],
+    weak: []
+  },
+  'DS-201': {
+    stats: { attempted:2, average:62, best:68, weak:2 },
+    topics: [
+      {name:'Python Basics',  course:'DS-201', pct:68, color:'#f39c12'},
+      {name:'Data Wrangling', course:'DS-201', pct:55, color:'#f39c12'},
+      {name:'Visualization',  course:'DS-201', pct:48, color:'#f39c12'},
+    ],
+    trend: [{label:'DS-201', scores:[68,55], color:'#f39c12'}],
+    weak: [
+      {name:'Data Wrangling', course:'DS-201', pct:55, tip:'Re-read Chapter 3 (Pandas Merge & GroupBy). Work through the join-type exercises in the Lab Manual — focus on left vs inner vs outer joins.'},
+      {name:'Visualization',  course:'DS-201', pct:48, tip:'Study the Matplotlib & Seaborn cheat sheet in Chapter 4. Practice choosing the right chart type for different data scenarios.'},
+    ]
+  },
+  'AI-501': {
+    stats: { attempted:1, average:80, best:82, weak:0 },
+    topics: [
+      {name:'AI Fundamentals',   course:'AI-501', pct:78, color:'#8e44ad'},
+      {name:'Search Algorithms', course:'AI-501', pct:82, color:'#8e44ad'},
+      {name:'ML Basics',         course:'AI-501', pct:62, color:'#8e44ad'},
+    ],
+    trend: [{label:'AI-501', scores:[78,82], color:'#8e44ad'}],
+    weak: []
+  },
+};
+
+let activeCourse = 'all';
+
+// ── FILTER SIDEBAR ──
+function renderFilterList() {
+  document.getElementById('filter-list').innerHTML = COURSES.map(c => `
+    <div class="filter-item ${activeCourse===c.code?'active':''}" onclick="setFilter('${c.code}')">
+      <div class="fi-dot" style="background:${c.color}"></div>
+      <div>
+        <div class="fi-label">${c.code==='all'?'All Courses':c.code}</div>
+        <div class="fi-sub">${c.code==='all'?'Overview':''+c.name}</div>
+      </div>
+    </div>${c.code==='all'?'<div class="fs-divider"></div>':''}`).join('');
+}
+
+function setFilter(code) {
+  activeCourse = code;
+  renderFilterList();
+  renderContent();
+}
+
+// ── MAIN CONTENT ──
+function renderContent() {
+  const d = DATA[activeCourse];
+  const c = COURSES.find(x=>x.code===activeCourse);
+  const isAll = activeCourse === 'all';
+
+  const html = `<div class="animated">
+    <div class="content-topbar">
+      <div>
+        <div class="content-title">${isAll?'Overall Performance Analytics':c.code+' — '+c.name}</div>
+        <div class="content-sub">${isAll?'Across all 4 enrolled courses · Spring 2024':'Showing analytics for '+c.name+' only'}</div>
+      </div>
+      <div class="topbar-right">
+        <div class="user-chip">
+          <div class="user-av">AH</div>
+          <div class="user-name">Ahmed Hassan</div>
+        </div>
+      </div>
+    </div>
+
+    ${renderStats(d.stats, activeCourse)}
+    ${renderCharts(d, isAll)}
+    ${renderWeakSection(d.weak, activeCourse)}
+  </div>`;
+
+  document.getElementById('content-area').innerHTML = html;
+
+  // Animate bars after DOM paint
+  setTimeout(() => animateBars(), 60);
+  setTimeout(() => animateRings(d.stats), 100);
+}
+
+// ── STATS ──
+function renderStats(s, code) {
+  const c = COURSES.find(x=>x.code===code)||COURSES[0];
+  const accent = c.color;
+  const avgColor = s.average >= 70 ? 'var(--success)' : s.average >= 50 ? 'var(--amber)' : 'var(--danger)';
+
+  return `<div class="stats-row">
+    <div class="stat-card">
+      <div class="sc-top">
+        <div class="sc-icon" style="background:#e8f0fb"><i class="ti ti-checkbox" style="color:var(--blue)"></i></div>
+        <span class="sc-trend trend-up"><i class="ti ti-arrow-up" style="font-size:9px"></i>+${s.attempted}</span>
+      </div>
+      <div class="sc-val">${s.attempted}</div>
+      <div class="sc-lbl">Quizzes Attempted</div>
+    </div>
+    <div class="stat-card">
+      <div class="sc-top">
+        <div class="sc-icon" style="background:#f0f7f0"><i class="ti ti-chart-line" style="color:var(--success)"></i></div>
+        <span class="sc-trend ${s.average>=70?'trend-up':'trend-dn'}">
+          <i class="ti ti-${s.average>=70?'arrow-up':'arrow-down'}" style="font-size:9px"></i>${s.average>=70?'Good':'Below avg'}
+        </span>
+      </div>
+      <div class="sc-val" style="color:${avgColor}">${s.average}%</div>
+      <div class="sc-lbl">Overall Average</div>
+    </div>
+    <div class="stat-card">
+      <div class="sc-top">
+        <div class="sc-icon" style="background:var(--amber-bg)"><i class="ti ti-trophy" style="color:var(--amber-text)"></i></div>
+        <span class="sc-trend trend-up"><i class="ti ti-star" style="font-size:9px"></i>Best</span>
+      </div>
+      <div class="sc-val" style="color:var(--amber-text)">${s.best}%</div>
+      <div class="sc-lbl">Best Score</div>
+    </div>
+    <div class="stat-card">
+      <div class="sc-top">
+        <div class="sc-icon" style="background:${s.weak?'var(--danger-bg)':'var(--success-bg)'}">
+          <i class="ti ti-${s.weak?'alert-triangle':'circle-check'}" style="color:${s.weak?'var(--danger)':'var(--success)'}"></i>
+        </div>
+        <span class="sc-trend ${s.weak?'trend-dn':'trend-up'}">${s.weak?s.weak+' found':'None!'}</span>
+      </div>
+      <div class="sc-val" style="color:${s.weak?'var(--danger)':'var(--success)'}">${s.weak}</div>
+      <div class="sc-lbl">Weak Topics</div>
+    </div>
+  </div>`;
+}
+
+// ── CHARTS ──
+function renderCharts(d, isAll) {
+  return `<div class="charts-row">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title"><i class="ti ti-chart-bar" style="font-size:15px;color:var(--blue);margin-right:4px"></i>Topic-wise Performance</div>
+          <div class="card-sub">Score per topic across attempted quizzes</div>
+        </div>
+      </div>
+      <div class="legend-row">
+        <div class="lchip"><div class="ldot" style="background:var(--success)"></div><span style="font-size:11px;color:var(--muted)">≥70% Good</span></div>
+        <div class="lchip"><div class="ldot" style="background:var(--amber)"></div><span style="font-size:11px;color:var(--muted)">50–69% Average</span></div>
+        <div class="lchip"><div class="ldot" style="background:var(--danger)"></div><span style="font-size:11px;color:var(--muted)">&lt;50% Weak</span></div>
+      </div>
+      <div class="bar-chart" id="bar-chart">
+        ${d.topics.map((t,i) => {
+          const cls = t.pct>=70?'bar-green':t.pct>=50?'bar-amber':'bar-red';
+          const valColor = t.pct>=70?'var(--success)':t.pct>=50?'var(--amber)':'var(--danger)';
+          return `<div class="bar-row">
+            <div style="width:160px;flex-shrink:0">
+              <div class="bar-label" title="${t.name}">${t.name}</div>
+              ${isAll?`<div class="bar-label-sub">${t.course}</div>`:''}
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill ${cls}" id="bar-${i}" style="width:0%;min-width:0px" data-target="${t.pct}">
+              </div>
+              <span class="bar-val" style="color:${valColor}">${t.pct}%</span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title"><i class="ti ti-chart-line" style="font-size:15px;color:var(--navy);margin-right:4px"></i>Score Trend</div>
+          <div class="card-sub">${isAll?'All courses — quiz-by-quiz progression':'Score across quiz attempts'}</div>
+        </div>
+        <div class="chart-legend" id="chart-legend"></div>
+      </div>
+      <div class="trend-svg-wrap" id="trend-svg" style="height:220px"></div>
+      <div id="trend-legend" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:11px"></div>
+    </div>
+  </div>`;
+}
+
+// ── WEAK TOPICS ──
+function renderWeakSection(weaks, code) {
+  let html = `<div class="section-header">
+    <div class="section-title">
+      <i class="ti ti-alert-triangle" style="color:var(--danger)"></i>
+      Weak Topics ${weaks.length?`<span style="background:var(--danger-bg);color:var(--danger);font-size:11px;font-weight:700;border-radius:10px;padding:2px 9px">${weaks.length} found</span>`:''}
+    </div>
+    ${weaks.length?`<span style="font-size:12px;color:var(--muted)">Study tips powered by AI — based on your performance data</span>`:''}
+  </div>`;
+
+  if (!weaks.length) {
+    const c = COURSES.find(x=>x.code===code)||COURSES[0];
+    const label = code==='all'?'all your courses':c.code+' '+c.name;
+    html += `<div class="no-weak">
+      <div class="nw-icon"><i class="ti ti-trophy"></i></div>
+      <div>
+        <div class="nw-title">No weak topics detected! 🎉</div>
+        <div class="nw-sub">You are performing well across ${label}. Keep up the great work and maintain your scores above 70%!</div>
+      </div>
+    </div>`;
+  } else {
+    html += `<div class="weak-grid">${weaks.map(w => `
+      <div class="weak-card">
+        <div class="wc-top">
+          <div>
+            <div class="wc-name">${w.name}</div>
+            <div class="wc-meta">
+              <span class="wc-course-tag">${w.course}</span>
+              <span>${w.pct}% average score</span>
+            </div>
+          </div>
+          <div class="wc-pct">${w.pct}%</div>
+        </div>
+        <div class="wc-bar-track"><div class="wc-bar-fill" style="width:${w.pct}%"></div></div>
+        <div class="wc-tip">
+          <div class="wc-tip-label"><i class="ti ti-bulb" style="font-size:11px"></i>Study Tip</div>
+          ${w.tip}
+        </div>
+      </div>`).join('')}</div>`;
+  }
+  return html;
+}
+
+// ── ANIMATE BARS ──
+function animateBars() {
+  document.querySelectorAll('.bar-fill[data-target]').forEach(el => {
+    el.style.width = el.dataset.target + '%';
+  });
+}
+
+// ── ANIMATE RINGS (inline mini) ──
+function animateRings(s) {
+  // no rings in this layout — bars handle it
+}
+
+// ── SVG TREND CHART ──
+function renderTrendChart(datasets) {
+  const el = document.getElementById('trend-svg');
+  if (!el) return;
+  const W = el.offsetWidth || 480;
+  const H = 220;
+  const PL = 36, PR = 20, PT = 16, PB = 32;
+  const cW = W - PL - PR, cH = H - PT - PB;
+
+  const maxPts = Math.max(...datasets.map(d => d.scores.length));
+  const xOf = (i, n) => PL + (n <= 1 ? cW / 2 : i / (n - 1) * cW);
+  const yOf = s => PT + cH - (s / 100) * cH;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%">`;
+
+  // grid + y-axis labels
+  [0, 25, 50, 75, 100].forEach(v => {
+    const y = yOf(v);
+    svg += `<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="#e9ecef" stroke-width="1"/>`;
+    svg += `<text x="${PL-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#94a3b8">${v}</text>`;
+  });
+
+  // x-axis quiz labels
+  const maxLen = Math.max(...datasets.map(d=>d.scores.length));
+  for (let i = 0; i < maxLen; i++) {
+    const xRef = xOf(i, maxLen);
+    svg += `<text x="${xRef}" y="${H-PB+16}" text-anchor="middle" font-size="10" fill="#94a3b8">Q${i+1}</text>`;
+  }
+
+  // area fills
+  datasets.forEach(d => {
+    const n = d.scores.length;
+    if (n < 2) return;
+    const areaPoints = d.scores.map((s,i) => `${xOf(i,n)},${yOf(s)}`).join(' ') +
+      ` ${xOf(n-1,n)},${yOf(0)} ${xOf(0,n)},${yOf(0)}`;
+    svg += `<polygon points="${areaPoints}" fill="${d.color}" fill-opacity="0.07"/>`;
+  });
+
+  // lines + dots
+  datasets.forEach(d => {
+    const n = d.scores.length;
+    const pts = d.scores.map((s,i) => `${xOf(i,n)},${yOf(s)}`).join(' ');
+    if (n > 1) {
+      svg += `<polyline points="${pts}" fill="none" stroke="${d.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+    d.scores.forEach((s,i) => {
+      svg += `<circle cx="${xOf(i,n)}" cy="${yOf(s)}" r="5" fill="${d.color}" stroke="white" stroke-width="2.5"/>`;
+      svg += `<text x="${xOf(i,n)}" y="${yOf(s)-10}" text-anchor="middle" font-size="11" fill="${d.color}" font-weight="700">${s}</text>`;
+    });
+  });
+
+  svg += '</svg>';
+  el.innerHTML = svg;
+
+  // Legend
+  const leg = document.getElementById('trend-legend');
+  if (leg) {
+    leg.innerHTML = datasets.map(d =>
+      `<span class="legend-item"><span class="legend-swatch" style="background:${d.color};display:inline-block"></span><span style="color:var(--muted)">${d.label}</span></span>`
+    ).join('');
+  }
+}
+
+// Use ResizeObserver to handle SVG sizing
+function setupChart() {
+  const el = document.getElementById('trend-svg');
+  if (!el) return;
+  const d = DATA[activeCourse];
+  renderTrendChart(d.trend);
+}
+
+// ── INIT ──
+renderFilterList();
+renderContent();
+
+// Chart needs DOM to be painted for width measurement
+setTimeout(setupChart, 80);
+
+// Re-render chart on resize
+window.addEventListener('resize', () => {
+  const el = document.getElementById('trend-svg');
+  if (el) { const d = DATA[activeCourse]; renderTrendChart(d.trend); }
+});
+</script>
+</body>
+</html>

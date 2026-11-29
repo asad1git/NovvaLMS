@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Dashboard — Novva LMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<style>
+:root {
+  --navy:#1F3864; --navy-d:#152847; --navy-h:#253f74;
+  --blue:#2E75B6; --blue-bg:#E6F1FB;
+  --grey:#F4F6F9; --white:#fff;
+  --danger:#A32D2D; --danger-bg:#fdf0f0;
+  --success:#1E8449; --success-bg:#EAF3DE;
+  --amber-bg:#FAEEDA; --amber-text:#633806;
+  --border:#e2e8f0; --text:#1a2332; --muted:#64748b;
+  --r:8px; --sh:0 1px 4px rgba(0,0,0,.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;font-size:14px;color:var(--text)}
+
+/* ── LAYOUT ── */
+.app{display:flex;height:100vh}
+
+/* Sidebar */
+.sidebar{width:200px;min-width:200px;height:100vh;background:var(--navy);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.sb-brand{display:flex;align-items:center;gap:10px;padding:18px 16px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo-mark{width:36px;height:36px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.brand-name{font-size:14px;font-weight:700;color:#fff}
+.brand-role{font-size:11px;color:rgba(255,255,255,.42)}
+.sb-nav{flex:1;padding:10px 0}
+.nav-sec{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:rgba(255,255,255,.28);padding:14px 16px 5px}
+.nav-link{display:flex;align-items:center;gap:9px;padding:9px 16px;color:rgba(255,255,255,.65);text-decoration:none;font-size:13px;font-weight:500;border-left:3px solid transparent;cursor:pointer;transition:background .15s,color .15s,border-color .15s;user-select:none}
+.nav-link i{font-size:17px;flex-shrink:0}
+.nav-link:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-link.active{background:rgba(255,255,255,.1);color:#fff;border-left-color:var(--blue)}
+.sb-foot{padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.nav-link.logout:hover{background:rgba(163,45,45,.2);color:#f99}
+
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;height:100vh;overflow:hidden}
+.topbar{height:58px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.topbar-title{font-size:18px;font-weight:700;color:var(--navy)}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.topbar-avatar{width:36px;height:36px;background:var(--navy);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.topbar-name{font-size:13px;font-weight:600;color:var(--text);text-align:right}
+.topbar-sub{font-size:11px;color:var(--muted);text-align:right}
+
+.content{flex:1;overflow-y:auto;padding:24px;background:var(--grey)}
+.page{display:none}
+.page.active{display:block;animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ── COMPONENTS ── */
+.card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:20px;box-shadow:var(--sh)}
+.card-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* Stats grid */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.stat-card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:18px 20px;box-shadow:var(--sh);display:flex;align-items:center;gap:14px}
+.stat-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.stat-val{font-size:26px;font-weight:700;color:var(--text);line-height:1}
+.stat-lbl{font-size:12px;color:var(--muted);margin-top:3px}
+.stat-delta{font-size:11px;margin-top:5px}
+.up{color:var(--success)} .dn{color:var(--danger)}
+
+/* Grid */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.g65{display:grid;grid-template-columns:1fr 360px;gap:16px;margin-bottom:20px}
+.mb16{margin-bottom:16px}
+
+/* Table */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);border-bottom:1px solid var(--border);padding:8px 12px;white-space:nowrap}
+tbody td{padding:11px 12px;border-bottom:1px solid #f1f3f6;vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#f8fafc}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;border-radius:20px;padding:3px 10px;white-space:nowrap;gap:4px}
+.b-student{background:var(--amber-bg);color:var(--amber-text)}
+.b-teacher{background:var(--blue-bg);color:#0C447C}
+.b-admin{background:#f0f0f5;color:#374151}
+.b-active{background:var(--success-bg);color:#27500A}
+.b-inactive{background:var(--danger-bg);color:var(--danger)}
+.b-pending{background:var(--amber-bg);color:var(--amber-text)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;border:none;border-radius:4px;padding:8px 16px;cursor:pointer;transition:background .15s,transform .1s;white-space:nowrap;text-decoration:none}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--navy);color:#fff}
+.btn-primary:hover{background:var(--navy-d)}
+.btn-sec{background:var(--blue-bg);color:var(--blue)}
+.btn-sec:hover{background:#d0e6f8}
+.btn-danger{background:var(--danger-bg);color:var(--danger)}
+.btn-danger:hover{background:#fad5d5}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--grey)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.icon-btn{padding:6px;border-radius:4px;background:transparent;color:var(--muted);border:none;cursor:pointer;font-size:16px;display:inline-flex;transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--grey);color:var(--navy)}
+.icon-btn.d:hover{background:var(--danger-bg);color:var(--danger)}
+
+/* Action bar */
+.act-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.srch-wrap{position:relative;flex:1;min-width:180px;max-width:300px}
+.srch-ic{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:16px;pointer-events:none}
+.srch{width:100%;padding:8px 12px 8px 34px;border:1.5px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:13px;color:var(--text);background:var(--white);outline:none;transition:border-color .15s}
+.srch:focus{border-color:var(--blue)}
+.sel{padding:8px 12px;border:1.5px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:13px;color:var(--text);background:var(--white);outline:none;cursor:pointer}
+.sel:focus{border-color:var(--blue)}
+
+/* Form */
+.fg{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.fg.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.flbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;color:var(--text)}
+.fi,.fsel,.fta{padding:9px 12px;border:1.5px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:13px;color:var(--text);background:#fafbfc;outline:none;width:100%;transition:border-color .15s,box-shadow .15s}
+.fi:focus,.fsel:focus,.fta:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(46,117,182,.1);background:#fff}
+.fta{resize:vertical;min-height:70px}
+.calc-fi{background:#f0f7ff;border-color:var(--blue);color:var(--navy);font-weight:600}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(2px)}
+.overlay.open{display:flex}
+.modal{background:var(--white);border-radius:var(--r);width:90%;max-width:520px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:mIn .2s ease}
+@keyframes mIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
+.mhd{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--border);flex-shrink:0}
+.mhd h3{font-size:15px;font-weight:700;color:var(--navy)}
+.m-close{background:none;border:none;cursor:pointer;color:var(--muted);font-size:20px;padding:2px;border-radius:4px;display:flex}
+.m-close:hover{background:var(--grey)}
+.mbdy{padding:20px;overflow-y:auto}
+.mft{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;flex-shrink:0}
+
+/* Quick actions */
+.qa{display:flex;flex-direction:column;gap:8px}
+.qa-btn{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:6px;border:1.5px solid var(--border);background:var(--white);cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif;text-align:left;width:100%}
+.qa-btn:hover{border-color:var(--blue);background:var(--blue-bg)}
+.qa-btn:hover .qa-ic{color:var(--blue)}
+.qa-ic{font-size:18px;color:var(--muted);flex-shrink:0}
+.qa-lbl{font-size:13px;font-weight:500;color:var(--text)}
+.qa-sub{font-size:11px;color:var(--muted)}
+
+/* Bar chart */
+.bar-row{margin-bottom:9px}
+.bar-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:3px}
+.bar-meta span:last-child{font-weight:600;color:var(--text)}
+.bar-track{height:7px;background:#e9ecef;border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;background:var(--blue);border-radius:4px;transition:width .6s ease}
+
+/* Net pay */
+.net-row{background:#f0f7ff;border:1.5px solid var(--blue);border-radius:6px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px}
+.net-lbl{font-size:13px;font-weight:600;color:var(--navy);display:flex;align-items:center;gap:6px}
+.net-val{font-size:22px;font-weight:700;color:var(--navy)}
+
+/* Success */
+.success-box{background:var(--success-bg);border:1px solid #b7dca0;border-radius:var(--r);padding:24px;text-align:center;display:none}
+.success-box.show{display:block}
+.suc-ic{font-size:40px;color:var(--success);margin-bottom:10px}
+.suc-title{font-size:16px;font-weight:700;color:var(--success);margin-bottom:4px}
+.suc-sub{font-size:13px;color:#3d6b30;margin-bottom:18px}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 18px;border-radius:6px;font-size:13px;font-weight:500;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.2);opacity:0;transition:opacity .3s;z-index:200;pointer-events:none}
+
+/* Avatar initials */
+.av{width:30px;height:30px;background:var(--navy);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;vertical-align:middle}
+
+code.tag{background:#f0f4fa;padding:2px 7px;border-radius:3px;font-size:12px;font-weight:600;font-family:monospace}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:10px}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- ════ SIDEBAR ════ -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="logo-mark">NL</div>
+    <div><div class="brand-name">Novva LMS</div><div class="brand-role">Administrator</div></div>
+  </div>
+  <nav class="sb-nav">
+    <div class="nav-sec">Main</div>
+    <a class="nav-link active" data-p="dashboard"><i class="ti ti-layout-dashboard"></i>Dashboard</a>
+    <a class="nav-link" data-p="users"><i class="ti ti-users"></i>Manage Users</a>
+    <a class="nav-link" data-p="courses"><i class="ti ti-books"></i>Manage Courses</a>
+    <div class="nav-sec">Finance</div>
+    <a class="nav-link" data-p="challans"><i class="ti ti-receipt"></i>Fee Challans</a>
+    <a class="nav-link" data-p="salary"><i class="ti ti-file-invoice"></i>Salary Slips</a>
+  </nav>
+  <div class="sb-foot">
+    <a class="nav-link logout" href="Login Page.html"><i class="ti ti-logout"></i>Logout</a>
+  </div>
+</aside>
+
+<!-- ════ MAIN ════ -->
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title" id="pgTitle">Dashboard</div>
+    <div class="topbar-right">
+      <div><div class="topbar-name">Muhammad Ali</div><div class="topbar-sub">Administrator</div></div>
+      <div class="topbar-avatar">MA</div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="page active" id="pg-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#e8f0fb"><i class="ti ti-users" style="color:var(--blue)"></i></div>
+          <div><div class="stat-val">156</div><div class="stat-lbl">Total Users</div><div class="stat-delta up"><i class="ti ti-arrow-up-right" style="font-size:10px"></i> 8 this month</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--success-bg)"><i class="ti ti-books" style="color:var(--success)"></i></div>
+          <div><div class="stat-val">24</div><div class="stat-lbl">Total Courses</div><div class="stat-delta up"><i class="ti ti-arrow-up-right" style="font-size:10px"></i> 3 this semester</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--amber-bg)"><i class="ti ti-user-graduate" style="color:var(--amber-text)"></i></div>
+          <div><div class="stat-val">142</div><div class="stat-lbl">Total Students</div><div class="stat-delta up"><i class="ti ti-arrow-up-right" style="font-size:10px"></i> 6 this month</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#e8f0fb"><i class="ti ti-school" style="color:var(--navy)"></i></div>
+          <div><div class="stat-val">12</div><div class="stat-lbl">Total Teachers</div><div class="stat-delta up"><i class="ti ti-arrow-up-right" style="font-size:10px"></i> 2 this month</div></div>
+        </div>
+      </div>
+
+      <div class="g65">
+        <div class="card">
+          <div class="card-title">Recent User Creations
+            <button class="btn btn-sm btn-sec" data-p="users">View All</button>
+          </div>
+          <div class="tbl-wrap"><table id="dash-u"></table></div>
+        </div>
+        <div>
+          <div class="card mb16">
+            <div class="card-title">Quick Actions</div>
+            <div class="qa">
+              <button class="qa-btn" onclick="openCreateUser()">
+                <i class="ti ti-user-plus qa-ic"></i>
+                <div><div class="qa-lbl">Create User</div><div class="qa-sub">Add admin, teacher or student</div></div>
+              </button>
+              <button class="qa-btn" onclick="nav('courses');setTimeout(openAddCourse,200)">
+                <i class="ti ti-book-upload qa-ic"></i>
+                <div><div class="qa-lbl">Add Course</div><div class="qa-sub">Create and assign a course</div></div>
+              </button>
+              <button class="qa-btn" onclick="nav('challans')">
+                <i class="ti ti-receipt qa-ic"></i>
+                <div><div class="qa-lbl">Generate Challan</div><div class="qa-sub">Fee challan for a student</div></div>
+              </button>
+              <button class="qa-btn" onclick="nav('salary')">
+                <i class="ti ti-file-invoice qa-ic"></i>
+                <div><div class="qa-lbl">Salary Slip</div><div class="qa-sub">Generate teacher pay slip</div></div>
+              </button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Course Enrollments</div>
+            <div id="enroll-chart"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Recent Course Assignments
+          <button class="btn btn-sm btn-sec" data-p="courses">View All</button>
+        </div>
+        <div class="tbl-wrap"><table id="dash-c"></table></div>
+      </div>
+    </div>
+
+    <!-- ══ MANAGE USERS ══ -->
+    <div class="page" id="pg-users">
+      <div class="act-bar">
+        <div class="srch-wrap">
+          <i class="ti ti-search srch-ic"></i>
+          <input class="srch" id="uSearch" placeholder="Search name or email…" oninput="filterUsers()">
+        </div>
+        <select class="sel" id="uRole" onchange="filterUsers()">
+          <option value="">All Roles</option>
+          <option>Admin</option><option>Teacher</option><option>Student</option>
+        </select>
+        <select class="sel" id="uStatus" onchange="filterUsers()">
+          <option value="">All Status</option>
+          <option>Active</option><option>Inactive</option>
+        </select>
+        <button class="btn btn-primary" onclick="openCreateUser()"><i class="ti ti-plus"></i>Create User</button>
+      </div>
+      <div class="card">
+        <div class="tbl-wrap"><table id="users-tbl"></table></div>
+        <div id="u-empty" style="display:none;text-align:center;padding:40px;color:var(--muted)">
+          <i class="ti ti-search-off" style="font-size:32px;display:block;margin-bottom:8px"></i>
+          <div style="font-weight:600;margin-bottom:4px">No users found</div>
+          <div style="font-size:12px">Try adjusting search or filters</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ MANAGE COURSES ══ -->
+    <div class="page" id="pg-courses">
+      <div class="act-bar">
+        <div class="srch-wrap">
+          <i class="ti ti-search srch-ic"></i>
+          <input class="srch" id="cSearch" placeholder="Search courses…" oninput="filterCourses()">
+        </div>
+        <button class="btn btn-primary" onclick="openAddCourse()"><i class="ti ti-plus"></i>Add Course</button>
+      </div>
+      <div class="card">
+        <div class="tbl-wrap"><table id="courses-tbl"></table></div>
+      </div>
+    </div>
+
+    <!-- ══ FEE CHALLANS ══ -->
+    <div class="page" id="pg-challans">
+      <div class="g2" style="max-width:860px">
+        <div class="card">
+          <div class="card-title">Generate Fee Challan</div>
+          <div class="fg"><label class="flbl">Student</label>
+            <select class="fsel" id="ch-stu">
+              <option value="">— Select student —</option>
+              <option>Ahmed Hassan — CS-301</option>
+              <option>Zainab Malik — SE-401</option>
+              <option>Bilal Ahmed — DS-201</option>
+              <option>Usman Tariq — AI-501</option>
+              <option>Fatima Shah — DB-301</option>
+              <option>Omar Pervez — WD-201</option>
+            </select>
+          </div>
+          <div class="fg"><label class="flbl">Period / Semester</label>
+            <input class="fi" id="ch-period" placeholder="e.g. Fall 2024 — Semester 5">
+          </div>
+          <div class="fg row2">
+            <div><label class="flbl">Tuition Fee (PKR)</label><input class="fi" id="ch-tui" type="number" placeholder="45000" oninput="calcChallan()"></div>
+            <div><label class="flbl">Other Charges (PKR)</label><input class="fi" id="ch-oth" type="number" placeholder="5000" oninput="calcChallan()"></div>
+          </div>
+          <div class="net-row">
+            <div class="net-lbl"><i class="ti ti-receipt"></i>Total Payable</div>
+            <div class="net-val" id="ch-total">PKR 0</div>
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="genChallan()"><i class="ti ti-printer"></i>Generate PDF Challan</button>
+        </div>
+        <div>
+          <div id="ch-success" class="success-box">
+            <div class="suc-ic"><i class="ti ti-circle-check-filled"></i></div>
+            <div class="suc-title">Challan Generated!</div>
+            <div class="suc-sub" id="ch-suc-txt"></div>
+            <button class="btn btn-primary" style="margin-bottom:8px"><i class="ti ti-download"></i>Download PDF</button><br>
+            <button class="btn btn-ghost btn-sm" onclick="resetChallan()">New Challan</button>
+          </div>
+          <div class="card" id="ch-preview">
+            <div class="card-title">Preview</div>
+            <div style="text-align:center;padding:32px 0;color:var(--muted)">
+              <i class="ti ti-file-description" style="font-size:36px;display:block;margin-bottom:10px"></i>
+              Fill the form to preview the challan
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SALARY SLIPS ══ -->
+    <div class="page" id="pg-salary">
+      <div class="g2" style="max-width:860px">
+        <div class="card">
+          <div class="card-title">Generate Salary Slip</div>
+          <div class="fg"><label class="flbl">Teacher</label>
+            <select class="fsel" id="sal-tea">
+              <option value="">— Select teacher —</option>
+              <option>Dr. Sara Khan</option>
+              <option>Dr. Farrukh Iqbal</option>
+              <option>Dr. Nadia Qureshi</option>
+              <option>Mr. Asif Mehmood</option>
+              <option>Ms. Hina Baig</option>
+            </select>
+          </div>
+          <div class="fg"><label class="flbl">Month</label>
+            <input class="fi" id="sal-mon" type="month">
+          </div>
+          <div class="fg row2">
+            <div><label class="flbl">Basic Salary (PKR)</label><input class="fi" id="sal-bas" type="number" placeholder="80000" oninput="calcSal()"></div>
+            <div><label class="flbl">Allowances (PKR)</label><input class="fi" id="sal-all" type="number" placeholder="20000" oninput="calcSal()"></div>
+          </div>
+          <div class="fg"><label class="flbl">Deductions (PKR)</label><input class="fi" id="sal-ded" type="number" placeholder="5000" oninput="calcSal()"></div>
+          <div class="net-row">
+            <div class="net-lbl"><i class="ti ti-cash"></i>Net Payable</div>
+            <div class="net-val" id="sal-net">PKR 0</div>
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="genSalary()"><i class="ti ti-printer"></i>Generate PDF Slip</button>
+        </div>
+        <div>
+          <div id="sal-success" class="success-box">
+            <div class="suc-ic"><i class="ti ti-circle-check-filled"></i></div>
+            <div class="suc-title">Salary Slip Generated!</div>
+            <div class="suc-sub" id="sal-suc-txt"></div>
+            <button class="btn btn-primary" style="margin-bottom:8px"><i class="ti ti-download"></i>Download PDF</button><br>
+            <button class="btn btn-ghost btn-sm" onclick="resetSalary()">New Slip</button>
+          </div>
+          <div class="card" id="sal-preview">
+            <div class="card-title">Breakdown Preview</div>
+            <div id="sal-bkd" style="text-align:center;padding:32px 0;color:var(--muted)">
+              <i class="ti ti-file-invoice" style="font-size:36px;display:block;margin-bottom:10px"></i>
+              Enter salary details to see breakdown
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ════ MODAL ════ -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="mhd"><h3 id="mTitle"></h3><button class="m-close" onclick="closeModal()"><i class="ti ti-x"></i></button></div>
+    <div class="mbdy" id="mBody"></div>
+    <div class="mft" id="mFoot"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──
+const users = [
+  {id:1,name:'Muhammad Ali',     email:'admin@ucp.edu.pk',    role:'Admin',   status:'Active',   created:'2024-01-15'},
+  {id:2,name:'Dr. Sara Khan',    email:'teacher@ucp.edu.pk',  role:'Teacher', status:'Active',   created:'2024-01-18'},
+  {id:3,name:'Ahmed Hassan',     email:'student@ucp.edu.pk',  role:'Student', status:'Active',   created:'2024-02-01'},
+  {id:4,name:'Dr. Farrukh Iqbal',email:'farrukh@ucp.edu.pk', role:'Teacher', status:'Active',   created:'2024-02-05'},
+  {id:5,name:'Zainab Malik',     email:'zainab@ucp.edu.pk',   role:'Student', status:'Active',   created:'2024-02-08'},
+  {id:6,name:'Bilal Ahmed',      email:'bilal@ucp.edu.pk',    role:'Student', status:'Inactive', created:'2024-02-12'},
+  {id:7,name:'Dr. Nadia Qureshi',email:'nadia@ucp.edu.pk',    role:'Teacher', status:'Active',   created:'2024-02-20'},
+  {id:8,name:'Usman Tariq',      email:'usman@ucp.edu.pk',    role:'Student', status:'Active',   created:'2024-03-01'},
+  {id:9,name:'Fatima Shah',      email:'fatima@ucp.edu.pk',   role:'Student', status:'Active',   created:'2024-03-05'},
+  {id:10,name:'Omar Pervez',     email:'omar@ucp.edu.pk',     role:'Student', status:'Active',   created:'2024-03-10'},
+];
+const courses = [
+  {id:1,code:'CS-301',name:'Data Structures',       teacher:'Dr. Sara Khan',     students:32,status:'Active'},
+  {id:2,code:'SE-401',name:'Software Engineering',  teacher:'Dr. Farrukh Iqbal', students:28,status:'Active'},
+  {id:3,code:'DS-201',name:'Data Science',          teacher:'Dr. Sara Khan',     students:25,status:'Active'},
+  {id:4,code:'AI-501',name:'Artificial Intelligence',teacher:'Dr. Nadia Qureshi',students:30,status:'Active'},
+  {id:5,code:'DB-301',name:'Database Systems',      teacher:'Dr. Farrukh Iqbal', students:22,status:'Active'},
+  {id:6,code:'WD-201',name:'Web Development',       teacher:'Dr. Nadia Qureshi', students:27,status:'Inactive'},
+];
+
+// ── HELPERS ──
+const roleBadge = r=>({Admin:'<span class="badge b-admin">'+r+'</span>',Teacher:'<span class="badge b-teacher">'+r+'</span>',Student:'<span class="badge b-student">'+r+'</span>'})[r]||r;
+const statusBadge = s=>({Active:'<span class="badge b-active">'+s+'</span>',Inactive:'<span class="badge b-inactive">'+s+'</span>',Pending:'<span class="badge b-pending">'+s+'</span>'})[s]||s;
+const fmtDate = d=>new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+const fmtPKR = n=>'PKR '+Number(n||0).toLocaleString();
+const ini = n=>n.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
+
+// ── NAV ──
+const titles={dashboard:'Dashboard',users:'Manage Users',courses:'Manage Courses',challans:'Fee Challans',salary:'Salary Slips'};
+function nav(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-link[data-p]').forEach(x=>x.classList.remove('active'));
+  document.getElementById('pg-'+p).classList.add('active');
+  const nl=document.querySelector('.nav-link[data-p="'+p+'"]');
+  if(nl) nl.classList.add('active');
+  document.getElementById('pgTitle').textContent=titles[p]||p;
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-p]');
+  if(el){e.preventDefault();nav(el.dataset.p);}
+});
+
+// ── DASHBOARD RENDERS ──
+function renderDashUsers(){
+  const rows=[...users].sort((a,b)=>new Date(b.created)-new Date(a.created)).slice(0,5);
+  document.getElementById('dash-u').innerHTML='<thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th></tr></thead><tbody>'+
+  rows.map(u=>`<tr><td><div style="display:flex;align-items:center;gap:9px"><div class="av">${ini(u.name)}</div><strong>${u.name}</strong></div></td><td style="color:var(--muted)">${u.email}</td><td>${roleBadge(u.role)}</td><td>${statusBadge(u.status)}</td><td style="color:var(--muted)">${fmtDate(u.created)}</td></tr>`).join('')+'</tbody>';
+}
+function renderDashCourses(){
+  document.getElementById('dash-c').innerHTML='<thead><tr><th>Code</th><th>Course Name</th><th>Assigned Teacher</th><th>Students</th><th>Status</th></tr></thead><tbody>'+
+  courses.map(c=>`<tr><td><code class="tag">${c.code}</code></td><td><strong>${c.name}</strong></td><td>${c.teacher}</td><td><strong>${c.students}</strong></td><td>${statusBadge(c.status)}</td></tr>`).join('')+'</tbody>';
+}
+function renderEnrollChart(){
+  const mx=Math.max(...courses.map(c=>c.students));
+  document.getElementById('enroll-chart').innerHTML=courses.map(c=>`<div class="bar-row"><div class="bar-meta"><span>${c.code}</span><span>${c.students}</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(c.students/mx*100)}%"></div></div></div>`).join('');
+}
+
+// ── MANAGE USERS ──
+function renderUsersTable(data){
+  const tbl=document.getElementById('users-tbl');
+  const emp=document.getElementById('u-empty');
+  if(!data.length){tbl.innerHTML='';emp.style.display='block';return;}
+  emp.style.display='none';
+  tbl.innerHTML='<thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Created</th><th style="width:90px">Actions</th></tr></thead><tbody>'+
+  data.map(u=>`<tr>
+    <td><div style="display:flex;align-items:center;gap:9px"><div class="av">${ini(u.name)}</div><strong>${u.name}</strong></div></td>
+    <td style="color:var(--muted)">${u.email}</td><td>${roleBadge(u.role)}</td><td>${statusBadge(u.status)}</td>
+    <td style="color:var(--muted)">${fmtDate(u.created)}</td>
+    <td><button class="icon-btn" onclick="openEditUser(${u.id})" title="Edit"><i class="ti ti-edit"></i></button><button class="icon-btn d" onclick="confirmDelUser(${u.id})" title="Delete"><i class="ti ti-trash"></i></button></td>
+  </tr>`).join('')+'</tbody>';
+}
+function filterUsers(){
+  const q=document.getElementById('uSearch').value.toLowerCase();
+  const r=document.getElementById('uRole').value;
+  const s=document.getElementById('uStatus').value;
+  renderUsersTable(users.filter(u=>
+    (!q||u.name.toLowerCase().includes(q)||u.email.toLowerCase().includes(q))&&
+    (!r||u.role===r)&&(!s||u.status===s)
+  ));
+}
+
+// ── MANAGE COURSES ──
+function renderCoursesTable(data){
+  document.getElementById('courses-tbl').innerHTML='<thead><tr><th>Code</th><th>Course Name</th><th>Assigned Teacher</th><th>Students</th><th>Status</th><th style="width:110px">Actions</th></tr></thead><tbody>'+
+  data.map(c=>`<tr>
+    <td><code class="tag">${c.code}</code></td><td><strong>${c.name}</strong></td><td>${c.teacher}</td>
+    <td><strong>${c.students}</strong> <span style="font-size:12px;color:var(--muted)">enrolled</span></td>
+    <td>${statusBadge(c.status)}</td>
+    <td>
+      <button class="icon-btn" onclick="openEditCourse(${c.id})" title="Edit"><i class="ti ti-edit"></i></button>
+      <button class="icon-btn" onclick="openEnroll(${c.id})" title="Enroll Students"><i class="ti ti-user-plus"></i></button>
+      <button class="icon-btn d" onclick="confirmDelCourse(${c.id})" title="Delete"><i class="ti ti-trash"></i></button>
+    </td>
+  </tr>`).join('')+'</tbody>';
+}
+function filterCourses(){
+  const q=document.getElementById('cSearch').value.toLowerCase();
+  renderCoursesTable(courses.filter(c=>!q||c.name.toLowerCase().includes(q)||c.code.toLowerCase().includes(q)||c.teacher.toLowerCase().includes(q)));
+}
+
+// ── MODAL ──
+function openModal(title,body,foot=''){
+  document.getElementById('mTitle').textContent=title;
+  document.getElementById('mBody').innerHTML=body;
+  document.getElementById('mFoot').innerHTML=foot;
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal(){document.getElementById('overlay').classList.remove('open');}
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeModal();});
+
+// ── USER MODALS ──
+function openCreateUser(){
+  openModal('Create New User',
+    `<div class="fg row2"><div><label class="flbl">Full Name</label><input class="fi" placeholder="e.g. Dr. Ali Ahmed"></div><div><label class="flbl">Email</label><input class="fi" type="email" placeholder="ali@ucp.edu.pk"></div></div>
+     <div class="fg row2"><div><label class="flbl">Role</label><select class="fsel"><option>Student</option><option>Teacher</option><option>Admin</option></select></div><div><label class="flbl">Status</label><select class="fsel"><option>Active</option><option>Inactive</option></select></div></div>
+     <div class="fg row2"><div><label class="flbl">Password</label><input class="fi" type="password" placeholder="Set password"></div><div><label class="flbl">Confirm Password</label><input class="fi" type="password" placeholder="Repeat password"></div></div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="closeModal();toast2('User created successfully.')"><i class="ti ti-check"></i>Create User</button>`);
+}
+function openEditUser(id){
+  const u=users.find(x=>x.id===id);
+  openModal('Edit User — '+u.name,
+    `<div class="fg row2"><div><label class="flbl">Full Name</label><input class="fi" value="${u.name}"></div><div><label class="flbl">Email</label><input class="fi" type="email" value="${u.email}"></div></div>
+     <div class="fg row2"><div><label class="flbl">Role</label><select class="fsel"><option ${u.role==='Student'?'selected':''}>Student</option><option ${u.role==='Teacher'?'selected':''}>Teacher</option><option ${u.role==='Admin'?'selected':''}>Admin</option></select></div><div><label class="flbl">Status</label><select class="fsel"><option ${u.status==='Active'?'selected':''}>Active</option><option ${u.status==='Inactive'?'selected':''}>Inactive</option></select></div></div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="closeModal();toast2('User updated.')"><i class="ti ti-check"></i>Save Changes</button>`);
+}
+function confirmDelUser(id){
+  const u=users.find(x=>x.id===id);
+  openModal('Delete User',
+    `<div style="text-align:center;padding:12px 0"><i class="ti ti-user-x" style="font-size:44px;color:var(--danger);display:block;margin-bottom:12px"></i><p style="margin-bottom:6px">Delete <strong>${u.name}</strong>?</p><p style="font-size:13px;color:var(--muted)">This action cannot be undone.</p></div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-danger" onclick="delUser(${id})"><i class="ti ti-trash"></i>Delete</button>`);
+}
+function delUser(id){
+  const i=users.findIndex(x=>x.id===id);if(i>-1)users.splice(i,1);
+  closeModal();filterUsers();toast2('User deleted.');
+}
+
+// ── COURSE MODALS ──
+function openAddCourse(){
+  openModal('Add New Course',
+    `<div class="fg row2"><div><label class="flbl">Course Code</label><input class="fi" placeholder="e.g. CS-401"></div><div><label class="flbl">Course Name</label><input class="fi" placeholder="e.g. Operating Systems"></div></div>
+     <div class="fg"><label class="flbl">Assign Teacher</label><select class="fsel"><option>Dr. Sara Khan</option><option>Dr. Farrukh Iqbal</option><option>Dr. Nadia Qureshi</option></select></div>
+     <div class="fg row2"><div><label class="flbl">Credit Hours</label><input class="fi" type="number" placeholder="3"></div><div><label class="flbl">Status</label><select class="fsel"><option>Active</option><option>Inactive</option></select></div></div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="closeModal();toast2('Course added.')"><i class="ti ti-check"></i>Add Course</button>`);
+}
+function openEditCourse(id){
+  const c=courses.find(x=>x.id===id);
+  openModal('Edit — '+c.code+' '+c.name,
+    `<div class="fg row2"><div><label class="flbl">Code</label><input class="fi" value="${c.code}"></div><div><label class="flbl">Name</label><input class="fi" value="${c.name}"></div></div>
+     <div class="fg"><label class="flbl">Assign Teacher</label><select class="fsel"><option ${c.teacher==='Dr. Sara Khan'?'selected':''}>Dr. Sara Khan</option><option ${c.teacher==='Dr. Farrukh Iqbal'?'selected':''}>Dr. Farrukh Iqbal</option><option ${c.teacher==='Dr. Nadia Qureshi'?'selected':''}>Dr. Nadia Qureshi</option></select></div>
+     <div class="fg"><label class="flbl">Status</label><select class="fsel"><option ${c.status==='Active'?'selected':''}>Active</option><option ${c.status==='Inactive'?'selected':''}>Inactive</option></select></div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="closeModal();toast2('Course updated.')"><i class="ti ti-check"></i>Save</button>`);
+}
+function openEnroll(id){
+  const c=courses.find(x=>x.id===id);
+  const stus=users.filter(u=>u.role==='Student');
+  openModal('Enroll Students — '+c.code,
+    `<p style="font-size:13px;color:var(--muted);margin-bottom:12px">Select students to enroll in <strong>${c.name}</strong></p>`+
+    stus.map(s=>`<label style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer"><input type="checkbox" style="width:15px;height:15px"><div><div style="font-size:13px;font-weight:500">${s.name}</div><div style="font-size:11px;color:var(--muted)">${s.email}</div></div></label>`).join(''),
+    `<button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="closeModal();toast2('Students enrolled.')"><i class="ti ti-check"></i>Enroll Selected</button>`);
+}
+function confirmDelCourse(id){
+  const c=courses.find(x=>x.id===id);
+  openModal('Delete Course',
+    `<div style="text-align:center;padding:12px 0"><i class="ti ti-book-off" style="font-size:44px;color:var(--danger);display:block;margin-bottom:12px"></i><p style="margin-bottom:6px">Delete <strong>${c.code} — ${c.name}</strong>?</p><p style="font-size:13px;color:var(--muted)">All materials and enrollments will be removed.</p></div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-danger" onclick="closeModal();toast2('Course deleted.')"><i class="ti ti-trash"></i>Delete</button>`);
+}
+
+// ── FEE CHALLAN ──
+function calcChallan(){
+  const t=parseFloat(document.getElementById('ch-tui').value)||0;
+  const o=parseFloat(document.getElementById('ch-oth').value)||0;
+  document.getElementById('ch-total').textContent=fmtPKR(t+o);
+}
+function genChallan(){
+  const stu=document.getElementById('ch-stu').value;
+  const per=document.getElementById('ch-period').value;
+  if(!stu||!per){toast2('Please fill all required fields.',true);return;}
+  document.getElementById('ch-suc-txt').textContent='Challan for '+stu+' ('+per+') created.';
+  document.getElementById('ch-preview').style.display='none';
+  document.getElementById('ch-success').classList.add('show');
+}
+function resetChallan(){
+  document.getElementById('ch-success').classList.remove('show');
+  document.getElementById('ch-preview').style.display='block';
+  ['ch-stu','ch-period','ch-tui','ch-oth'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('ch-total').textContent='PKR 0';
+}
+
+// ── SALARY ──
+function calcSal(){
+  const b=parseFloat(document.getElementById('sal-bas').value)||0;
+  const a=parseFloat(document.getElementById('sal-all').value)||0;
+  const d=parseFloat(document.getElementById('sal-ded').value)||0;
+  const net=b+a-d;
+  document.getElementById('sal-net').textContent=fmtPKR(net);
+  if(b||a||d){
+    document.getElementById('sal-bkd').innerHTML=`
+      <table style="width:100%;font-size:13px;border-collapse:collapse">
+        <tr><td style="padding:9px 0;color:var(--muted)">Basic Salary</td><td style="text-align:right;font-weight:600">${fmtPKR(b)}</td></tr>
+        <tr><td style="padding:9px 0;color:var(--muted)">Allowances</td><td style="text-align:right;font-weight:600;color:var(--success)">+ ${fmtPKR(a)}</td></tr>
+        <tr><td style="padding:9px 0;color:var(--muted)">Deductions</td><td style="text-align:right;font-weight:600;color:var(--danger)">− ${fmtPKR(d)}</td></tr>
+        <tr style="border-top:2px solid var(--border)"><td style="padding:10px 0;font-weight:700;color:var(--navy)">Net Payable</td><td style="text-align:right;font-size:17px;font-weight:700;color:var(--navy)">${fmtPKR(net)}</td></tr>
+      </table>`;
+  }
+}
+function genSalary(){
+  const t=document.getElementById('sal-tea').value;
+  const m=document.getElementById('sal-mon').value;
+  if(!t||!m){toast2('Please fill all required fields.',true);return;}
+  document.getElementById('sal-suc-txt').textContent='Salary slip for '+t+' ('+m+') generated.';
+  document.getElementById('sal-preview').style.display='none';
+  document.getElementById('sal-success').classList.add('show');
+}
+function resetSalary(){
+  document.getElementById('sal-success').classList.remove('show');
+  document.getElementById('sal-preview').style.display='block';
+  ['sal-tea','sal-mon','sal-bas','sal-all','sal-ded'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('sal-net').textContent='PKR 0';
+  document.getElementById('sal-bkd').innerHTML='<i class="ti ti-file-invoice" style="font-size:36px;display:block;margin-bottom:10px"></i>Enter salary details to see breakdown';
+}
+
+// ── TOAST ──
+let toastT;
+function toast2(msg,err=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.background=err?'var(--danger)':'var(--success)';
+  t.style.opacity='1';
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>{t.style.opacity='0';},2600);
+}
+
+// ── INIT ──
+renderDashUsers();
+renderDashCourses();
+renderEnrollChart();
+renderUsersTable(users);
+renderCoursesTable(courses);
+</script>
+</body>
+</html>

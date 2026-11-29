@@ -1,0 +1,93 @@
+require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
+const morgan = require("morgan");
+
+const connectDB = require("./config/db");
+const authRoutes = require("./routes/authRoutes");
+const userRoutes = require("./routes/userRoutes");
+const courseRoutes = require("./routes/courseRoutes");
+const materialRoutes = require("./routes/materialRoutes");
+const quizRoutes = require("./routes/quizRoutes");
+const attemptRoutes = require("./routes/attemptRoutes");
+const gradingRoutes = require("./routes/gradingRoutes");
+const feeChallanRoutes = require("./routes/feeChallanRoutes");
+const salarySlipRoutes = require("./routes/salarySlipRoutes");
+const analyticsRoutes = require("./routes/analyticsRoutes");
+const parentLinkRoutes = require("./routes/parentLinkRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
+const attendanceRoutes = require("./routes/attendanceRoutes");
+const assignmentRoutes = require("./routes/assignmentRoutes");
+const termRoutes = require("./routes/termRoutes");
+const offeringRoutes = require("./routes/offeringRoutes");
+const transcriptRoutes = require("./routes/transcriptRoutes");
+const registrationRoutes = require("./routes/registrationRoutes");
+const departmentRoutes = require("./routes/departmentRoutes");
+const advisorLinkRoutes = require("./routes/advisorLinkRoutes");
+const programRoutes = require("./routes/programRoutes");
+const degreeAuditRoutes = require("./routes/degreeAuditRoutes");
+const { notFound, errorHandler } = require("./middleware/errorMiddleware");
+
+const app = express();
+
+// ─── Core middleware ───
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    credentials: true,
+  })
+);
+app.use(express.json());
+if (process.env.NODE_ENV !== "test") {
+  app.use(morgan("dev"));
+}
+
+// ─── Health check (useful for confirming the server booted at all) ───
+app.get("/api/health", (req, res) => {
+  res.status(200).json({ success: true, message: "Novva LMS API is running" });
+});
+
+// ─── Feature routes ───
+app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/courses", courseRoutes);
+app.use("/api/materials", materialRoutes);
+app.use("/api/quizzes", quizRoutes);
+app.use("/api/attempts", attemptRoutes);
+app.use("/api/grading", gradingRoutes);
+app.use("/api/fee-challans", feeChallanRoutes);
+app.use("/api/salary-slips", salarySlipRoutes);
+app.use("/api/analytics", analyticsRoutes);
+app.use("/api/parent-links", parentLinkRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/attendance", attendanceRoutes);
+app.use("/api/assignments", assignmentRoutes);
+app.use("/api/terms", termRoutes);
+app.use("/api/offerings", offeringRoutes);
+app.use("/api/transcript", transcriptRoutes);
+app.use("/api/registration", registrationRoutes);
+app.use("/api/departments", departmentRoutes);
+app.use("/api/advisor-links", advisorLinkRoutes);
+app.use("/api/programs", programRoutes);
+app.use("/api/degree-audit", degreeAuditRoutes);
+
+// ─── Error handling (must be last) ───
+app.use(notFound);
+app.use(errorHandler);
+
+const PORT = process.env.PORT || 5000;
+
+// Only connect + listen when run directly (`node server.js`). When required
+// by the Jest/Supertest suite, the test harness owns the DB connection (an
+// isolated test database) and Supertest binds an ephemeral port itself — so
+// tests never collide with a running dev server on PORT.
+if (require.main === module) {
+  connectDB().then(() => {
+    app.listen(PORT, () => {
+      console.log(`[Server] Novva LMS API listening on port ${PORT} (${process.env.NODE_ENV || "development"})`);
+    });
+  });
+}
+
+module.exports = app;
