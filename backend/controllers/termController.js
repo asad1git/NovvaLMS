@@ -10,14 +10,30 @@ const Term = require("../models/Term");
  * summer term alongside registration for the next fall).
  */
 const createTerm = asyncHandler(async (req, res) => {
-  const { name, startDate, endDate, isActive } = req.body;
+  const { name, startDate, endDate, isActive, registrationOpensAt, registrationClosesAt } = req.body;
 
   if (!name || !startDate || !endDate) {
     res.status(400);
     throw new Error("name, startDate, and endDate are required");
   }
 
-  const term = await Term.create({ name, startDate, endDate, isActive: !!isActive });
+  // The registration window was previously never read off req.body, so
+  // every term created through the admin UI silently had a permanently
+  // CLOSED window (isRegistrationOpen treats unset bounds as closed) —
+  // caught by tests/integration/registration.test.js.
+  if (registrationOpensAt && registrationClosesAt && new Date(registrationClosesAt) < new Date(registrationOpensAt)) {
+    res.status(400);
+    throw new Error("Registration must close after it opens");
+  }
+
+  const term = await Term.create({
+    name,
+    startDate,
+    endDate,
+    isActive: !!isActive,
+    registrationOpensAt: registrationOpensAt || null,
+    registrationClosesAt: registrationClosesAt || null,
+  });
   res.status(201).json({ success: true, data: term });
 });
 
