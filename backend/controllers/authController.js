@@ -16,7 +16,9 @@ const VALID_ROLES = ["admin", "teacher", "student", "parent", "registrar", "hod"
 const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
-  if (!email || !password) {
+  // Reject non-string values (e.g. {"$gt": ""}) before they reach a query:
+  // a NoSQL operator object must be a 400, never a 500 or a match (TC-30).
+  if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
     res.status(400);
     throw new Error("Email and password are required");
   }
@@ -230,7 +232,7 @@ const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
  */
 const forgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
-  if (!email) {
+  if (typeof email !== "string" || !email) {
     res.status(400);
     throw new Error("Email is required");
   }
@@ -274,7 +276,7 @@ const forgotPassword = asyncHandler(async (req, res) => {
 const resetPassword = asyncHandler(async (req, res) => {
   const { token, newPassword } = req.body;
 
-  if (!token || !newPassword) {
+  if (typeof token !== "string" || typeof newPassword !== "string" || !token || !newPassword) {
     res.status(400);
     throw new Error("Token and new password are required");
   }
