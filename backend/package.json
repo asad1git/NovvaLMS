@@ -10,7 +10,8 @@
     "seed:admin": "node scripts/seedAdmin.js",
     "test": "jest --runInBand",
     "test:unit": "jest --runInBand tests/unit",
-    "test:integration": "jest --runInBand tests/integration"
+    "test:integration": "jest --runInBand tests/integration",
+    "test:live": "jest --runInBand tests/live --testPathIgnorePatterns=/node_modules/"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -43,7 +44,11 @@
       "<rootDir>/tests/setupEnv.js"
     ],
     "testTimeout": 20000,
-    "verbose": true
+    "verbose": true,
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/tests/live/"
+    ]
   },
   "overrides": {
     "qs": "^6.16.2"
