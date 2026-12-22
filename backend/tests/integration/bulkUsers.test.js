@@ -60,6 +60,8 @@ describe("Bulk user creation from CSV — POST /api/users/bulk", () => {
     expect(student.role).toBe("student");
     expect(String(student.program)).toBe(String(program._id));
     expect(student.passwordHash).toMatch(/^\$2[aby]\$10\$/);
+    // Same as the single create flow: forced password change on first login.
+    expect(student.mustChangePassword).toBe(true);
 
     // Nothing was created for skipped rows — admin row above all.
     expect(await User.exists({ email: "sneaky.admin@test.local" })).toBeNull();

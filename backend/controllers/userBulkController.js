@@ -1,9 +1,8 @@
 const asyncHandler = require("express-async-handler");
-const crypto = require("crypto");
 const { parse } = require("csv-parse/sync");
 const User = require("../models/User");
 const Program = require("../models/Program");
-const sendEmail = require("../utils/sendEmail");
+const { provisionUser, sendCredentialEmail } = require("../utils/provisionAccount");
 
 // Roles an admin may bulk-create. "admin" is deliberately absent: a CSV is
 // a much easier thing to slip a row into than the single create form, so
@@ -11,11 +10,6 @@ const sendEmail = require("../utils/sendEmail");
 const BULK_ROLES = ["student", "teacher", "parent", "advisor", "registrar", "hod"];
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 const MAX_ROWS = 1000;
-
-// Names come straight from an uploaded file, so escape them before they
-// land inside the credential email's HTML.
-const escapeHtml = (s) =>
-  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /**
  * POST /api/users/bulk — Admin creates many accounts from one CSV
@@ -126,14 +120,12 @@ const bulkCreateUsers = asyncHandler(async (req, res) => {
       continue;
     }
 
-    const tempPassword = crypto.randomBytes(6).toString("base64url");
-    const user = new User({ name, email, role, program });
-    // TODO(mustChangePassword): another branch adds User.mustChangePassword
-    // for admin-created accounts — once merged, set it to true here exactly
-    // like the single createUser flow does:  user.mustChangePassword = true;
-    await user.setPassword(tempPassword);
+    let user;
+    let tempPassword;
     try {
-      await user.save();
+      // Same helper as the single createUser flow: temp password, bcrypt hash,
+      // mustChangePassword: true (forced change on first login).
+      ({ user, tempPassword } = await provisionUser({ name, email, role, program }));
     } catch (err) {
       // Lost a race with a concurrent create of the same email.
       if (err.code === 11000) {
@@ -144,17 +136,7 @@ const bulkCreateUsers = asyncHandler(async (req, res) => {
     }
 
     try {
-      await sendEmail({
-        to: user.email,
-        subject: "Your Novva LMS account has been created",
-        html: `
-          <p>Hello ${escapeHtml(user.name)},</p>
-          <p>An account has been created for you on Novva LMS as a <b>${user.role}</b>.</p>
-          <p><b>Email:</b> ${user.email}<br/>
-             <b>Temporary Password:</b> ${tempPassword}</p>
-          <p>Please log in and you will be prompted to change this password.</p>
-        `,
-      });
+      await sendCredentialEmail(user, tempPassword);
     } catch (err) {
       // The account exists either way; one bad mailbox must not abort the
       // rest of the import. The admin can trigger forgot-password for it.

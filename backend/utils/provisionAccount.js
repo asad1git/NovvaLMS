@@ -36,12 +36,16 @@ async function provisionUser(fields) {
   return { user, tempPassword };
 }
 
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
 function sendCredentialEmail(user, tempPassword) {
   return sendEmail({
     to: user.email,
     subject: "Your Novva LMS account has been created",
     html: `
-      <p>Hello ${user.name},</p>
+      <p>Hello ${escapeHtml(user.name)},</p>
       <p>An account has been created for you on Novva LMS as a <b>${user.role}</b>.</p>
       <p><b>Email:</b> ${user.email}<br/>
          <b>Temporary Password:</b> ${tempPassword}</p>
