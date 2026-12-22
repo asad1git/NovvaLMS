@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Teacher Dashboard — Novva LMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<style>
+:root{
+  --navy:#1F3864;--navy-d:#152847;--blue:#2E75B6;--blue-bg:#E6F1FB;
+  --grey:#F4F6F9;--white:#fff;--danger:#A32D2D;--danger-bg:#fdf0f0;
+  --success:#1E8449;--success-bg:#EAF3DE;--amber-bg:#FAEEDA;--amber-text:#633806;
+  --border:#e2e8f0;--text:#1a2332;--muted:#64748b;--r:8px;--sh:0 1px 4px rgba(0,0,0,.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;font-size:14px;color:var(--text)}
+.app{display:flex;height:100vh}
+
+/* Sidebar */
+.sidebar{width:200px;min-width:200px;height:100vh;background:var(--navy);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.sb-brand{display:flex;align-items:center;gap:10px;padding:18px 16px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo-mark{width:36px;height:36px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.brand-name{font-size:14px;font-weight:700;color:#fff}
+.brand-role{font-size:11px;color:rgba(255,255,255,.42)}
+.sb-nav{flex:1;padding:10px 0}
+.nav-sec{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:rgba(255,255,255,.28);padding:14px 16px 5px}
+.nav-link{display:flex;align-items:center;gap:9px;padding:9px 16px;color:rgba(255,255,255,.65);text-decoration:none;font-size:13px;font-weight:500;border-left:3px solid transparent;cursor:pointer;transition:background .15s,color .15s,border-color .15s;user-select:none}
+.nav-link i{font-size:17px;flex-shrink:0}
+.nav-link:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-link.active{background:rgba(255,255,255,.1);color:#fff;border-left-color:var(--blue)}
+.nav-badge{margin-left:auto;background:#e74c3c;color:#fff;font-size:10px;font-weight:700;border-radius:10px;padding:2px 7px;min-width:20px;text-align:center}
+.sb-foot{padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.nav-link.logout:hover{background:rgba(163,45,45,.2);color:#f99}
+
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;height:100vh;overflow:hidden}
+.topbar{height:58px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.topbar-title{font-size:18px;font-weight:700;color:var(--navy)}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.topbar-avatar{width:36px;height:36px;background:var(--blue);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.topbar-name{font-size:13px;font-weight:600;color:var(--text);text-align:right}
+.topbar-sub{font-size:11px;color:var(--muted);text-align:right}
+
+.content{flex:1;overflow-y:auto;padding:24px;background:var(--grey)}
+.page{display:none}
+.page.active{display:block;animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* Cards */
+.card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:20px;box-shadow:var(--sh)}
+.card-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* Stat cards */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.stat-card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:18px 20px;box-shadow:var(--sh);display:flex;align-items:center;gap:14px}
+.stat-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.stat-val{font-size:26px;font-weight:700;color:var(--text);line-height:1}
+.stat-lbl{font-size:12px;color:var(--muted);margin-top:3px}
+
+/* Course cards grid */
+.courses-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.course-card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;box-shadow:var(--sh);transition:box-shadow .2s,transform .2s;cursor:pointer}
+.course-card:hover{box-shadow:0 4px 20px rgba(0,0,0,.1);transform:translateY(-2px)}
+.cc-header{padding:16px 18px 14px;border-bottom:1px solid var(--border)}
+.cc-code{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--blue);margin-bottom:4px}
+.cc-name{font-size:15px;font-weight:700;color:var(--text);margin-bottom:2px}
+.cc-teacher{font-size:12px;color:var(--muted)}
+.cc-body{padding:14px 18px}
+.cc-stats{display:flex;gap:16px;margin-bottom:14px}
+.cc-stat{text-align:center}
+.cc-stat-val{font-size:18px;font-weight:700;color:var(--navy)}
+.cc-stat-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.cc-actions{display:flex;gap:8px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;border:none;border-radius:4px;padding:8px 16px;cursor:pointer;transition:background .15s,transform .1s;white-space:nowrap;text-decoration:none}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--navy);color:#fff}
+.btn-primary:hover{background:var(--navy-d)}
+.btn-sec{background:var(--blue-bg);color:var(--blue)}
+.btn-sec:hover{background:#d0e6f8}
+.btn-success{background:var(--success-bg);color:var(--success)}
+.btn-success:hover{background:#c8e8b4}
+.btn-danger{background:var(--danger-bg);color:var(--danger)}
+.btn-danger:hover{background:#fad5d5}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--grey)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.icon-btn{padding:6px;border-radius:4px;background:transparent;color:var(--muted);border:none;cursor:pointer;font-size:16px;display:inline-flex;transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--grey);color:var(--navy)}
+.icon-btn.d:hover{background:var(--danger-bg);color:var(--danger)}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.b-mcq{background:var(--blue-bg);color:#0C447C}
+.b-subj{background:var(--amber-bg);color:var(--amber-text)}
+.b-mixed{background:#f0f0f5;color:#374151}
+.b-published{background:var(--success-bg);color:#27500A}
+.b-draft{background:var(--amber-bg);color:var(--amber-text)}
+.b-approved{background:var(--success-bg);color:#27500A}
+.b-pending{background:var(--amber-bg);color:var(--amber-text)}
+.b-failed{background:var(--danger-bg);color:var(--danger)}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);border-bottom:1px solid var(--border);padding:8px 12px;white-space:nowrap}
+tbody td{padding:11px 12px;border-bottom:1px solid #f1f3f6;vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#f8fafc}
+
+/* Tabs */
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:20px}
+.tab{padding:10px 18px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .15s,border-color .15s;white-space:nowrap}
+.tab:hover{color:var(--navy)}
+.tab.active{color:var(--navy);border-bottom-color:var(--blue);font-weight:600}
+.tab-pane{display:none}
+.tab-pane.active{display:block;animation:fadeIn .15s ease}
+
+/* Upload zone */
+.upload-zone{border:2px dashed var(--border);border-radius:var(--r);padding:32px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:16px}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--blue);background:var(--blue-bg)}
+.upload-ic{font-size:36px;color:var(--muted);margin-bottom:8px}
+.upload-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px}
+.upload-sub{font-size:12px;color:var(--muted)}
+
+/* File list */
+.file-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:6px;border:1px solid var(--border);margin-bottom:8px;background:var(--white)}
+.file-ic{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.file-ic.pdf{background:#fff0f0;color:#c0392b}
+.file-ic.doc{background:#e8f0fb;color:#2980b9}
+.file-ic.ppt{background:#fff3e0;color:#e67e22}
+.file-name{font-size:13px;font-weight:500;flex:1}
+.file-meta{font-size:11px;color:var(--muted)}
+.file-size{font-size:12px;color:var(--muted);white-space:nowrap}
+
+/* AI Gen panel */
+.ai-panel{background:#f8faff;border:1.5px solid var(--blue-bg);border-radius:var(--r);padding:18px;margin-bottom:20px}
+.ai-panel-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.fg{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.fg.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.flbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;color:var(--text)}
+.fi,.fsel{padding:9px 12px;border:1.5px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:13px;color:var(--text);background:#fff;outline:none;width:100%;transition:border-color .15s}
+.fi:focus,.fsel:focus{border-color:var(--blue)}
+.slider-wrap{display:flex;align-items:center;gap:10px}
+.slider{flex:1;accent-color:var(--blue)}
+.slider-val{font-size:13px;font-weight:700;color:var(--navy);min-width:28px;text-align:center}
+
+/* Grade approvals */
+.approvals-split{display:grid;grid-template-columns:300px 1fr;gap:16px;height:calc(100vh - 130px)}
+.ap-list{overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.ap-card{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);padding:14px;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.ap-card:hover{border-color:var(--blue)}
+.ap-card.selected{border-color:var(--blue);box-shadow:0 0 0 3px rgba(46,117,182,.12);background:#f8fbff}
+.ap-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px}
+.ap-meta{font-size:11px;color:var(--muted);margin-bottom:8px}
+.ap-score{display:flex;align-items:center;justify-content:space-between}
+.ai-score-pill{background:var(--amber-bg);color:var(--amber-text);font-size:11px;font-weight:700;border-radius:20px;padding:2px 10px}
+
+/* Review panel */
+.review-panel{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:24px;overflow-y:auto;box-shadow:var(--sh)}
+.rp-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--muted);gap:12px}
+.rp-section{margin-bottom:18px}
+.rp-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:8px}
+.rp-q-text{font-size:14px;color:var(--text);line-height:1.7;padding:12px 14px;background:var(--grey);border-radius:6px}
+.rp-response{font-size:13px;color:var(--text);line-height:1.7;padding:12px 14px;background:#f8fbff;border:1px solid var(--blue-bg);border-radius:6px}
+.rp-justification{font-size:12px;color:var(--muted);line-height:1.6;padding:10px 12px;background:var(--amber-bg);border-radius:6px;border-left:3px solid #e8a020}
+.score-edit{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--grey);border-radius:6px;margin-bottom:16px}
+.score-edit input{width:80px;padding:8px 12px;border:1.5px solid var(--border);border-radius:4px;font-size:16px;font-weight:700;text-align:center;font-family:'Inter',sans-serif;outline:none}
+.score-edit input:focus{border-color:var(--blue)}
+.score-edit-lbl{font-size:13px;color:var(--muted)}
+.approve-btns{display:flex;gap:10px}
+
+/* Back button */
+.back-btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;margin-bottom:18px;padding:6px 0;transition:color .15s}
+.back-btn:hover{color:var(--navy)}
+
+/* Spinner */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .65s linear infinite}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 18px;border-radius:6px;font-size:13px;font-weight:500;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.2);opacity:0;transition:opacity .3s;z-index:200;pointer-events:none}
+
+code.tag{background:#f0f4fa;padding:2px 7px;border-radius:3px;font-size:12px;font-weight:600;font-family:monospace}
+.mb16{margin-bottom:16px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ════ SIDEBAR ════ -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="logo-mark">NL</div>
+    <div><div class="brand-name">Novva LMS</div><div class="brand-role">Teacher</div></div>
+  </div>
+  <nav class="sb-nav">
+    <a class="nav-link active" data-p="dashboard"><i class="ti ti-layout-dashboard"></i>Dashboard</a>
+    <a class="nav-link" data-p="courses"><i class="ti ti-books"></i>My Courses</a>
+    <a class="nav-link" data-p="approvals"><i class="ti ti-checklist"></i>Grade Approvals<span class="nav-badge" id="approvalBadge">4</span></a>
+  </nav>
+  <div class="sb-foot">
+    <a class="nav-link logout" href="Login Page.html"><i class="ti ti-logout"></i>Logout</a>
+  </div>
+</aside>
+
+<!-- ════ MAIN ════ -->
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title" id="pgTitle">Dashboard</div>
+    <div class="topbar-right">
+      <div><div class="topbar-name">Dr. Sara Khan</div><div class="topbar-sub">Teacher</div></div>
+      <div class="topbar-avatar">SK</div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="page active" id="pg-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--blue-bg)"><i class="ti ti-books" style="color:var(--blue)"></i></div>
+          <div><div class="stat-val">4</div><div class="stat-lbl">My Courses</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--success-bg)"><i class="ti ti-file-check" style="color:var(--success)"></i></div>
+          <div><div class="stat-val">12</div><div class="stat-lbl">Quizzes Published</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--amber-bg)"><i class="ti ti-clock-exclamation" style="color:var(--amber-text)"></i></div>
+          <div><div class="stat-val">4</div><div class="stat-lbl">Pending Approvals</div></div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;display:flex;align-items:center;justify-content:space-between">
+        <div style="font-size:15px;font-weight:700;color:var(--navy)">My Courses</div>
+        <button class="btn btn-sm btn-sec" data-p="courses">View All</button>
+      </div>
+      <div class="courses-grid" id="dash-course-grid"></div>
+    </div>
+
+    <!-- ══ MY COURSES ══ -->
+    <div class="page" id="pg-courses">
+      <div class="courses-grid" id="courses-grid"></div>
+    </div>
+
+    <!-- ══ COURSE DETAIL ══ -->
+    <div class="page" id="pg-detail">
+      <div class="back-btn" onclick="nav('courses')"><i class="ti ti-arrow-left"></i> Back to My Courses</div>
+      <div style="margin-bottom:18px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+          <code class="tag" style="font-size:14px" id="det-code">CS-301</code>
+          <div style="font-size:20px;font-weight:700;color:var(--navy)" id="det-name">Data Structures</div>
+        </div>
+        <div style="font-size:13px;color:var(--muted)" id="det-meta">32 students enrolled</div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" data-tab="materials">Materials</div>
+        <div class="tab" data-tab="quizzes">Quizzes</div>
+        <div class="tab" data-tab="results">Results</div>
+      </div>
+
+      <!-- Materials tab -->
+      <div class="tab-pane active" id="tab-materials">
+        <div class="upload-zone" id="dropZone" onclick="fakeUpload()">
+          <div class="upload-ic"><i class="ti ti-cloud-upload"></i></div>
+          <div class="upload-title">Drag & drop lecture files here</div>
+          <div class="upload-sub">PDF, DOCX, PPTX up to 50MB · or <strong style="color:var(--blue)">browse files</strong></div>
+        </div>
+        <div id="files-list"></div>
+      </div>
+
+      <!-- Quizzes tab -->
+      <div class="tab-pane" id="tab-quizzes">
+        <div class="ai-panel">
+          <div class="ai-panel-title"><i class="ti ti-sparkles" style="color:var(--blue)"></i> AI Quiz Generation</div>
+          <div class="fg row3">
+            <div>
+              <label class="flbl">Source Material</label>
+              <select class="fsel" id="gen-src">
+                <option>Lecture 1 – Introduction</option>
+                <option>Lecture 2 – Arrays & Lists</option>
+                <option>Lecture 3 – Stacks & Queues</option>
+                <option>All Materials</option>
+              </select>
+            </div>
+            <div>
+              <label class="flbl">Quiz Type</label>
+              <select class="fsel" id="gen-type">
+                <option>MCQ</option>
+                <option>Subjective</option>
+                <option>Mixed</option>
+              </select>
+            </div>
+            <div>
+              <label class="flbl">Questions: <span id="qcount-lbl">10</span></label>
+              <div class="slider-wrap" style="margin-top:8px">
+                <span style="font-size:11px;color:var(--muted)">5</span>
+                <input class="slider" type="range" min="5" max="30" value="10" id="qcount" oninput="document.getElementById('qcount-lbl').textContent=this.value">
+                <span style="font-size:11px;color:var(--muted)">30</span>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="gen-btn" onclick="generateQuiz()"><i class="ti ti-sparkles"></i>Generate Quiz</button>
+        </div>
+        <div class="card">
+          <div class="card-title">Published Quizzes</div>
+          <div class="tbl-wrap"><table id="quizzes-tbl"></table></div>
+        </div>
+      </div>
+
+      <!-- Results tab -->
+      <div class="tab-pane" id="tab-results">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+          <label style="font-size:13px;font-weight:500;white-space:nowrap">Select Quiz:</label>
+          <select class="fsel" style="max-width:300px" id="res-quiz" onchange="renderResults()">
+            <option value="1">Quiz 1: Arrays Fundamentals</option>
+            <option value="2">Quiz 2: Linked Lists Deep Dive</option>
+            <option value="3">Midterm Mock: Data Structures</option>
+          </select>
+        </div>
+        <div class="card">
+          <div class="tbl-wrap"><table id="results-tbl"></table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ GRADE APPROVALS ══ -->
+    <div class="page" id="pg-approvals">
+      <div class="approvals-split">
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:12px">Pending Submissions (4)</div>
+          <div class="ap-list" id="ap-list"></div>
+        </div>
+        <div class="review-panel" id="review-panel">
+          <div class="rp-empty">
+            <i class="ti ti-clipboard-list" style="font-size:44px"></i>
+            <div style="font-size:14px;font-weight:600;color:var(--text)">Select a submission to review</div>
+            <div style="font-size:12px">Click on a pending submission from the left panel</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──
+const myCourses = [
+  {id:1,code:'CS-301',name:'Data Structures',students:32,materials:5,quizzes:4,pending:2},
+  {id:2,code:'DS-201',name:'Data Science Fundamentals',students:25,materials:3,quizzes:3,pending:2},
+  {id:3,code:'SE-401',name:'Software Engineering',students:28,materials:6,quizzes:3,pending:0},
+  {id:4,code:'WD-201',name:'Web Development',students:27,materials:4,quizzes:2,pending:0},
+];
+
+const filesData = {
+  1:[
+    {name:'Lecture 1 – Introduction to Data Structures.pdf',type:'pdf',size:'2.4 MB',date:'2024-02-01'},
+    {name:'Lecture 2 – Arrays and Linked Lists.pdf',type:'pdf',size:'3.1 MB',date:'2024-02-08'},
+    {name:'Lecture 3 – Stacks and Queues.pdf',type:'pdf',size:'2.8 MB',date:'2024-02-15'},
+    {name:'Practice Problems – Arrays.docx',type:'doc',size:'0.8 MB',date:'2024-02-10'},
+    {name:'DS Reference Textbook.pdf',type:'pdf',size:'12.4 MB',date:'2024-02-01'},
+  ],
+  2:[
+    {name:'Chapter 1 – Introduction to Data Science.pdf',type:'pdf',size:'4.2 MB',date:'2024-02-03'},
+    {name:'Chapter 2 – Python for Data Analysis.pdf',type:'pdf',size:'5.1 MB',date:'2024-02-12'},
+    {name:'Lab Manual – Pandas & NumPy.docx',type:'doc',size:'1.2 MB',date:'2024-02-15'},
+  ]
+};
+
+const quizzesData = {
+  1:[
+    {id:1,title:'Arrays Fundamentals',type:'MCQ',questions:10,date:'2024-02-20',status:'Published',attempts:28},
+    {id:2,title:'Linked Lists Deep Dive',type:'Mixed',questions:15,date:'2024-02-27',status:'Published',attempts:25},
+    {id:3,title:'Stacks and Queues',type:'MCQ',questions:12,date:'2024-03-05',status:'Draft',attempts:0},
+    {id:4,title:'Midterm Mock: DS',type:'Subjective',questions:8,date:'2024-03-08',status:'Published',attempts:30},
+  ],
+  2:[
+    {id:5,title:'Python Basics Quiz',type:'MCQ',questions:10,date:'2024-02-22',status:'Published',attempts:22},
+    {id:6,title:'Data Wrangling with Pandas',type:'Mixed',questions:12,date:'2024-03-01',status:'Published',attempts:20},
+    {id:7,title:'EDA & Visualization',type:'Subjective',questions:6,date:'2024-03-10',status:'Draft',attempts:0},
+  ]
+};
+
+const resultsData = [
+  {name:'Ahmed Hassan',score:85,total:100,grade:'A',status:'Approved'},
+  {name:'Zainab Malik',score:72,total:100,grade:'B',status:'Approved'},
+  {name:'Bilal Ahmed',score:45,total:100,grade:'F',status:'Pending'},
+  {name:'Usman Tariq',score:91,total:100,grade:'A+',status:'Approved'},
+  {name:'Fatima Shah',score:68,total:100,grade:'C+',status:'Pending'},
+  {name:'Omar Pervez',score:78,total:100,grade:'B+',status:'Approved'},
+];
+
+const approvals = [
+  {id:1,name:'Bilal Ahmed',course:'CS-301',quiz:'Quiz 1: Arrays Fundamentals',aiScore:45,total:100,
+   question:'Explain the time complexity of searching in a sorted array using binary search, and provide the recurrence relation.',
+   response:"Binary search works by dividing the array into half at every step. It starts from the middle element and compares with the target. If target is smaller it goes left otherwise right. The process repeats.",
+   justification:"Student demonstrates basic understanding of binary search's divide-and-conquer approach but lacks formal Big-O notation (O(log n)) and does not provide the recurrence relation T(n) = T(n/2) + O(1). Partial credit awarded."},
+  {id:2,name:'Fatima Shah',course:'CS-301',quiz:'Quiz 1: Arrays Fundamentals',aiScore:68,total:100,
+   question:'Compare Stack and Queue data structures. Give a real-world application of each.',
+   response:"Stack follows LIFO principle where last element added is first to be removed. Like a stack of plates. Queue follows FIFO like people waiting in a line at a bank. Both are linear data structures.",
+   justification:"Clear explanation of LIFO vs FIFO with correct real-world examples. Student does not mention push/pop vs enqueue/dequeue operations or time complexity. Good conceptual understanding."},
+  {id:3,name:'Usman Tariq',course:'DS-201',quiz:'Quiz 2: Data Wrangling',aiScore:78,total:100,
+   question:'Describe the difference between merge() and join() functions in Pandas, and when would you use each?',
+   response:"merge() is used when joining on specific columns and is more flexible. join() is simpler and used for index-based joining. merge() works on columns, join() on index by default. Both combine dataframes.",
+   justification:"Student correctly identifies the key distinction between column-based and index-based operations. Answer is correct but lacks code examples or specific use cases. Solid understanding demonstrated."},
+  {id:4,name:'Zainab Malik',course:'DS-201',quiz:'Quiz 2: Data Wrangling',aiScore:62,total:100,
+   question:'What is a DataFrame in Pandas? How is it different from a NumPy array?',
+   response:"DataFrame is a 2D labeled data structure in pandas. NumPy arrays are homogeneous while DataFrames can have different data types in each column. DataFrames have row and column labels.",
+   justification:"Correct on heterogeneous vs homogeneous data types and labeling. Student misses key advantages like built-in missing value handling, IO tools, and alignment on labels. Moderately complete answer."},
+];
+
+let currentCourse = 1;
+let selectedApproval = null;
+let pendingCount = 4;
+
+// ── NAV ──
+const titles={dashboard:'Dashboard',courses:'My Courses',detail:'Course Detail',approvals:'Grade Approvals'};
+function nav(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-link[data-p]').forEach(x=>x.classList.remove('active'));
+  document.getElementById('pg-'+p).classList.add('active');
+  const nl=document.querySelector('.nav-link[data-p="'+p+'"]');
+  if(nl)nl.classList.add('active');
+  document.getElementById('pgTitle').textContent=titles[p]||p;
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-p]');
+  if(el&&el.dataset.p!=='detail'){e.preventDefault();nav(el.dataset.p);}
+});
+
+// ── TABS ──
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    const tg=tab.dataset.tab;
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-'+tg).classList.add('active');
+    if(tg==='quizzes')renderQuizzes();
+    if(tg==='results')renderResults();
+  });
+});
+
+// ── COURSE CARDS ──
+function courseCardHTML(c,showDetail=true){
+  return`<div class="course-card" onclick="${showDetail?`openDetail(${c.id})`:''}" style="${!showDetail?'cursor:default':''}">
+    <div class="cc-header">
+      <div class="cc-code">${c.code}</div>
+      <div class="cc-name">${c.name}</div>
+    </div>
+    <div class="cc-body">
+      <div class="cc-stats">
+        <div class="cc-stat"><div class="cc-stat-val">${c.students}</div><div class="cc-stat-lbl">Students</div></div>
+        <div class="cc-stat"><div class="cc-stat-val">${c.materials}</div><div class="cc-stat-lbl">Materials</div></div>
+        <div class="cc-stat"><div class="cc-stat-val">${c.quizzes}</div><div class="cc-stat-lbl">Quizzes</div></div>
+        ${c.pending>0?`<div class="cc-stat"><div class="cc-stat-val" style="color:var(--amber-text)">${c.pending}</div><div class="cc-stat-lbl" style="color:var(--amber-text)">Pending</div></div>`:''}
+      </div>
+      <div class="cc-actions">
+        <button class="btn btn-sm btn-primary" onclick="event.stopPropagation();openDetail(${c.id})"><i class="ti ti-folder-open"></i>Open</button>
+        ${c.pending>0?`<button class="btn btn-sm btn-sec" onclick="event.stopPropagation();nav('approvals')"><i class="ti ti-clock-exclamation"></i>${c.pending} Pending</button>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderCourseGrids(){
+  document.getElementById('dash-course-grid').innerHTML=myCourses.map(c=>courseCardHTML(c)).join('');
+  document.getElementById('courses-grid').innerHTML=myCourses.map(c=>courseCardHTML(c)).join('');
+}
+
+function openDetail(id){
+  currentCourse=id;
+  const c=myCourses.find(x=>x.id===id);
+  document.getElementById('det-code').textContent=c.code;
+  document.getElementById('det-name').textContent=c.name;
+  document.getElementById('det-meta').textContent=c.students+' students enrolled · '+c.materials+' materials · '+c.quizzes+' quizzes';
+  // reset to materials tab
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelector('[data-tab="materials"]').classList.add('active');
+  document.getElementById('tab-materials').classList.add('active');
+  renderFiles();
+  nav('detail');
+}
+
+// ── FILES ──
+function fileIcon(type){
+  return{pdf:'pdf',doc:'doc',ppt:'ppt'}[type]||'doc';
+}
+const typeIcon={pdf:'<i class="ti ti-file-type-pdf"></i>',doc:'<i class="ti ti-file-type-doc"></i>',ppt:'<i class="ti ti-file-type-ppt"></i>'};
+
+function renderFiles(){
+  const files=(filesData[currentCourse]||[]);
+  document.getElementById('files-list').innerHTML=files.map((f,i)=>`
+    <div class="file-item">
+      <div class="file-ic ${fileIcon(f.type)}">${typeIcon[fileIcon(f.type)]||'📄'}</div>
+      <div style="flex:1;min-width:0">
+        <div class="file-name">${f.name}</div>
+        <div class="file-meta">${f.size} · Uploaded ${f.date}</div>
+      </div>
+      <button class="icon-btn d" onclick="removeFile(${i})" title="Delete"><i class="ti ti-trash"></i></button>
+    </div>`).join('');
+}
+
+function removeFile(i){
+  if(filesData[currentCourse])filesData[currentCourse].splice(i,1);
+  renderFiles();
+  toast2('File removed.');
+}
+
+function fakeUpload(){
+  toast2('File upload dialog opened. (Demo mode)');
+}
+
+// drag highlight
+const dz=document.getElementById('dropZone');
+['dragover','dragenter'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.add('drag');}));
+['dragleave','drop'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.remove('drag');}));
+
+// ── QUIZZES ──
+function typeBadge(t){return{MCQ:'<span class="badge b-mcq">MCQ</span>',Subjective:'<span class="badge b-subj">Subjective</span>',Mixed:'<span class="badge b-mixed">Mixed</span>'}[t]||t;}
+function statusBadge(s){return{Published:'<span class="badge b-published">Published</span>',Draft:'<span class="badge b-draft">Draft</span>'}[s]||s;}
+
+function renderQuizzes(){
+  const qs=quizzesData[currentCourse]||[];
+  document.getElementById('quizzes-tbl').innerHTML='<thead><tr><th>Quiz Title</th><th>Type</th><th>Questions</th><th>Date</th><th>Status</th><th>Attempts</th><th>Actions</th></tr></thead><tbody>'+
+  qs.map(q=>`<tr>
+    <td><strong>${q.title}</strong></td>
+    <td>${typeBadge(q.type)}</td>
+    <td>${q.questions}</td>
+    <td style="color:var(--muted)">${q.date}</td>
+    <td>${statusBadge(q.status)}</td>
+    <td>${q.attempts>0?`<strong>${q.attempts}</strong>`:'<span style="color:var(--muted)">—</span>'}</td>
+    <td>
+      <button class="icon-btn" title="Edit"><i class="ti ti-edit"></i></button>
+      <button class="icon-btn" title="${q.status==='Draft'?'Publish':'Unpublish'}"><i class="ti ti-${q.status==='Draft'?'send':'eye-off'}"></i></button>
+      <button class="icon-btn d" title="Delete"><i class="ti ti-trash"></i></button>
+    </td>
+  </tr>`).join('')+'</tbody>';
+}
+
+let genQuizCount=0;
+function generateQuiz(){
+  const btn=document.getElementById('gen-btn');
+  btn.disabled=true;
+  btn.innerHTML='<div class="spinner"></div> Generating…';
+  setTimeout(()=>{
+    btn.disabled=false;
+    btn.innerHTML='<i class="ti ti-sparkles"></i>Generate Quiz';
+    const src=document.getElementById('gen-src').value;
+    const type=document.getElementById('gen-type').value;
+    const n=document.getElementById('qcount').value;
+    genQuizCount++;
+    const newQ={id:99+genQuizCount,title:`Auto-Generated Quiz ${genQuizCount} (${src.split('–')[0].trim()})`,type,questions:parseInt(n),date:new Date().toISOString().slice(0,10),status:'Draft',attempts:0};
+    if(!quizzesData[currentCourse])quizzesData[currentCourse]=[];
+    quizzesData[currentCourse].unshift(newQ);
+    renderQuizzes();
+    toast2(`${n}-question ${type} quiz generated! Saved as Draft.`);
+  },2200);
+}
+
+// ── RESULTS ──
+function renderResults(){
+  const statusBadgeR=s=>({Approved:'<span class="badge b-approved">Approved</span>',Pending:'<span class="badge b-pending">Pending</span>'})[s]||s;
+  const gradeColor=g=>g==='A+'||g==='A'?'var(--success)':g==='F'?'var(--danger)':'var(--text)';
+  document.getElementById('results-tbl').innerHTML='<thead><tr><th>Student</th><th>Score</th><th>Grade</th><th>Percentage</th><th>Status</th><th>Action</th></tr></thead><tbody>'+
+  resultsData.map(r=>`<tr>
+    <td><strong>${r.name}</strong></td>
+    <td><strong>${r.score}</strong>/${r.total}</td>
+    <td><strong style="color:${gradeColor(r.grade)}">${r.grade}</strong></td>
+    <td>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="flex:1;height:6px;background:#e9ecef;border-radius:3px;overflow:hidden;min-width:60px"><div style="height:100%;width:${r.score}%;background:${r.score>=70?'var(--success)':r.score>=50?'#f39c12':'var(--danger)'};border-radius:3px"></div></div>
+        <span style="font-size:12px;color:var(--muted)">${r.score}%</span>
+      </div>
+    </td>
+    <td>${statusBadgeR(r.status)}</td>
+    <td>${r.status==='Pending'?`<button class="btn btn-sm btn-sec" onclick="nav('approvals')"><i class="ti ti-eye"></i>Review</button>`:'<span style="color:var(--muted);font-size:12px">✓ Done</span>'}</td>
+  </tr>`).join('')+'</tbody>';
+}
+
+// ── GRADE APPROVALS ──
+function renderApprovalList(){
+  document.getElementById('ap-list').innerHTML=approvals.map(a=>`
+    <div class="ap-card ${selectedApproval===a.id?'selected':''}" onclick="selectApproval(${a.id})">
+      <div class="ap-name">${a.name}</div>
+      <div class="ap-meta">${a.course} · ${a.quiz}</div>
+      <div class="ap-score">
+        <span style="font-size:12px;color:var(--muted)">AI Suggested:</span>
+        <span class="ai-score-pill">${a.aiScore}/${a.total}</span>
+      </div>
+    </div>`).join('');
+}
+
+function selectApproval(id){
+  selectedApproval=id;
+  renderApprovalList();
+  const a=approvals.find(x=>x.id===id);
+  document.getElementById('review-panel').innerHTML=`
+    <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+      <div style="font-size:16px;font-weight:700;color:var(--navy);margin-bottom:4px">${a.name}</div>
+      <div style="font-size:13px;color:var(--muted)">${a.course} · ${a.quiz}</div>
+    </div>
+
+    <div class="rp-section">
+      <div class="rp-label"><i class="ti ti-question-mark"></i> Question</div>
+      <div class="rp-q-text">${a.question}</div>
+    </div>
+
+    <div class="rp-section">
+      <div class="rp-label"><i class="ti ti-message-2"></i> Student Response</div>
+      <div class="rp-response">${a.response}</div>
+    </div>
+
+    <div class="rp-section">
+      <div class="rp-label"><i class="ti ti-robot"></i> AI Score & Justification</div>
+      <div class="rp-justification">${a.justification}</div>
+    </div>
+
+    <div class="score-edit">
+      <div class="score-edit-lbl">Final Score:</div>
+      <input type="number" id="final-score" value="${a.aiScore}" min="0" max="${a.total}">
+      <div class="score-edit-lbl">/ ${a.total}</div>
+    </div>
+
+    <div class="approve-btns">
+      <button class="btn btn-success" onclick="approveSubmission(${a.id})"><i class="ti ti-circle-check"></i>Approve AI Score</button>
+      <button class="btn btn-primary" onclick="overrideSubmission(${a.id})"><i class="ti ti-edit"></i>Override & Approve</button>
+    </div>`;
+}
+
+function approveSubmission(id){
+  const idx=approvals.findIndex(x=>x.id===id);
+  if(idx>-1)approvals.splice(idx,1);
+  selectedApproval=null;
+  pendingCount=Math.max(0,pendingCount-1);
+  document.getElementById('approvalBadge').textContent=pendingCount;
+  renderApprovalList();
+  document.getElementById('review-panel').innerHTML=`<div class="rp-empty"><i class="ti ti-circle-check" style="font-size:44px;color:var(--success)"></i><div style="font-size:14px;font-weight:600;color:var(--text)">Submission approved!</div><div style="font-size:12px">Select another submission to review</div></div>`;
+  toast2('Submission approved successfully.');
+}
+
+function overrideSubmission(id){
+  const score=document.getElementById('final-score').value;
+  approveSubmission(id);
+  toast2(`Score overridden to ${score}. Submission approved.`);
+}
+
+// ── TOAST ──
+let toastT;
+function toast2(msg,err=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.background=err?'var(--danger)':'var(--success)';
+  t.style.opacity='1';clearTimeout(toastT);
+  toastT=setTimeout(()=>{t.style.opacity='0';},2600);
+}
+
+// ── INIT ──
+renderCourseGrids();
+renderFiles();
+renderApprovalList();
+</script>
+</body>
+</html>

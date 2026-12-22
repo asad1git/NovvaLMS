@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Chatbot — Novva LMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<style>
+:root{
+  --navy:#1F3864;--navy-d:#152847;--navy-h:#253f74;
+  --blue:#2E75B6;--blue-bg:#E6F1FB;
+  --grey:#F4F6F9;--white:#fff;
+  --danger:#A32D2D;--danger-bg:#fdf0f0;
+  --success:#1E8449;--success-bg:#EAF3DE;
+  --amber-bg:#FAEEDA;--amber-text:#633806;
+  --border:#e2e8f0;--text:#1a2332;--muted:#64748b;
+  --r:8px;--sh:0 1px 4px rgba(0,0,0,.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;font-size:14px;color:var(--text);background:var(--grey)}
+
+/* ── FULL LAYOUT ── */
+.app{display:flex;height:100vh}
+
+/* ── APP SIDEBAR (nav) ── */
+.app-sidebar{
+  width:200px;min-width:200px;height:100vh;
+  background:var(--navy);display:flex;flex-direction:column;
+  overflow-y:auto;flex-shrink:0;
+}
+.sb-brand{display:flex;align-items:center;gap:10px;padding:18px 16px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo-mark{width:36px;height:36px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.brand-name{font-size:14px;font-weight:700;color:#fff}
+.brand-role{font-size:11px;color:rgba(255,255,255,.42)}
+.sb-nav{flex:1;padding:10px 0}
+.nav-link{display:flex;align-items:center;gap:9px;padding:9px 16px;color:rgba(255,255,255,.65);text-decoration:none;font-size:13px;font-weight:500;border-left:3px solid transparent;cursor:pointer;transition:all .15s;user-select:none}
+.nav-link i{font-size:17px;flex-shrink:0}
+.nav-link:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-link.active{background:rgba(255,255,255,.1);color:#fff;border-left-color:var(--blue)}
+.sb-foot{padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.nav-link.logout:hover{background:rgba(163,45,45,.2);color:#f99}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;min-width:0;height:100vh;overflow:hidden}
+
+/* ── COURSE SWITCHER SIDEBAR ── */
+.course-sidebar{
+  width:220px;min-width:220px;background:var(--white);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow:hidden;flex-shrink:0;
+}
+.cs-header{
+  padding:16px 18px 14px;border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.cs-header-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:2px}
+.cs-header-sub{font-size:11px;color:var(--muted)}
+.cs-list{flex:1;overflow-y:auto;padding:10px 10px}
+
+.course-item{
+  display:flex;align-items:flex-start;gap:11px;
+  padding:12px 12px;border-radius:var(--r);
+  cursor:pointer;transition:all .18s;
+  border:1.5px solid transparent;margin-bottom:6px;
+}
+.course-item:hover{background:var(--grey)}
+.course-item.active{background:var(--blue-bg);border-color:var(--blue)}
+.ci-icon{
+  width:36px;height:36px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;flex-shrink:0;color:#fff;
+}
+.ci-code{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:1px}
+.ci-name{font-size:11px;color:var(--muted);line-height:1.35}
+.ci-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;margin-top:4px;color:var(--success)}
+.ci-badge-dot{width:5px;height:5px;background:var(--success);border-radius:50%}
+
+.cs-footer{padding:12px 14px;border-top:1px solid var(--border);flex-shrink:0}
+.cs-footer-info{font-size:11px;color:var(--muted);line-height:1.5;display:flex;align-items:flex-start;gap:6px}
+
+/* ── CHAT PANEL ── */
+.chat-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+/* Chat header */
+.chat-header{
+  padding:14px 22px;background:var(--white);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.04);
+}
+.ch-left{display:flex;align-items:center;gap:12px}
+.ai-avatar{
+  width:42px;height:42px;background:var(--navy);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:19px;color:#fff;flex-shrink:0;position:relative;
+}
+.ai-avatar-online{
+  position:absolute;bottom:1px;right:1px;
+  width:11px;height:11px;background:var(--success);
+  border-radius:50%;border:2px solid var(--white);
+}
+.ch-title{font-size:15px;font-weight:700;color:var(--navy)}
+.ch-sub{font-size:12px;display:flex;align-items:center;gap:5px;color:var(--success);margin-top:1px}
+.online-dot{width:6px;height:6px;background:var(--success);border-radius:50%}
+.ch-right{display:flex;align-items:center;gap:8px}
+
+/* Disclaimer banner */
+.disclaimer{
+  background:#fffdf0;border-bottom:1px solid #e8d98a;
+  padding:9px 22px;display:flex;align-items:center;gap:8px;
+  font-size:12px;color:#7a6020;flex-shrink:0;
+}
+.disc-icon{color:#c8a020;font-size:15px;flex-shrink:0}
+
+/* Messages area */
+.messages-area{
+  flex:1;overflow-y:auto;padding:20px 22px;
+  display:flex;flex-direction:column;gap:14px;
+  background:var(--grey);
+}
+
+/* Message rows */
+.msg-row{display:flex;gap:10px;max-width:72%;animation:msgIn .2s ease}
+.msg-row.ai-row{align-self:flex-start}
+.msg-row.user-row{align-self:flex-end;flex-direction:row-reverse}
+@keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.msg-avatar{
+  width:32px;height:32px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;flex-shrink:0;margin-top:2px;
+}
+.ai-msg-avatar{background:var(--navy);color:#fff;font-size:14px}
+.user-msg-avatar{background:var(--amber-text);color:#fff}
+
+.msg-content{display:flex;flex-direction:column;gap:4px}
+
+/* Bubbles */
+.bubble{
+  padding:12px 16px;border-radius:14px;
+  font-size:13.5px;line-height:1.65;
+  word-break:break-word;
+}
+.ai-bubble{
+  background:var(--white);color:var(--text);
+  border:1px solid var(--border);
+  border-bottom-left-radius:4px;
+  box-shadow:0 1px 3px rgba(0,0,0,.05);
+}
+.user-bubble{
+  background:var(--navy);color:#fff;
+  border-bottom-right-radius:4px;
+}
+.fallback-bubble{
+  background:var(--danger-bg);color:var(--danger);
+  border:1px solid #f5c2c2;font-style:italic;
+  border-bottom-left-radius:4px;
+  box-shadow:0 1px 3px rgba(0,0,0,.04);
+}
+
+/* Source citation */
+.source-cite{
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--blue-bg);color:var(--blue);
+  font-size:11px;font-weight:500;
+  padding:3px 9px;border-radius:4px;
+  cursor:default;margin-top:3px;align-self:flex-start;
+  border:1px solid rgba(46,117,182,.2);
+}
+.msg-time{font-size:10px;color:var(--muted);margin-top:1px}
+.user-row .msg-time{text-align:right}
+
+/* Typing indicator */
+.typing-row{display:flex;gap:10px;align-self:flex-start;animation:msgIn .2s ease}
+.typing-bubble{
+  background:var(--white);border:1px solid var(--border);
+  border-radius:14px;border-bottom-left-radius:4px;
+  padding:14px 18px;display:flex;gap:5px;align-items:center;
+  box-shadow:0 1px 3px rgba(0,0,0,.05);
+}
+.tdot{width:8px;height:8px;background:#94a3b8;border-radius:50%;animation:tdot .9s infinite}
+.tdot:nth-child(2){animation-delay:.2s}
+.tdot:nth-child(3){animation-delay:.4s}
+@keyframes tdot{0%,80%,100%{transform:scale(1);opacity:.6}40%{transform:scale(1.3);opacity:1}}
+
+/* Welcome message */
+.welcome-wrap{display:flex;flex-direction:column;gap:4px;align-self:flex-start;max-width:72%}
+.welcome-bubble{
+  background:var(--white);border:1px solid var(--border);
+  border-radius:14px;border-bottom-left-radius:4px;
+  padding:14px 18px;font-size:13.5px;line-height:1.7;
+  box-shadow:0 1px 3px rgba(0,0,0,.05);
+}
+
+/* Suggested chips */
+.chips-area{
+  padding:12px 22px 8px;background:var(--white);
+  border-top:1px solid var(--border);flex-shrink:0;
+}
+.chips-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}
+.chips-row{display:flex;gap:7px;flex-wrap:wrap}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:6px 14px;background:var(--grey);
+  border:1.5px solid var(--border);border-radius:20px;
+  font-size:12px;font-weight:500;color:var(--text);
+  cursor:pointer;transition:all .15s;white-space:nowrap;
+}
+.chip:hover{background:var(--blue-bg);border-color:var(--blue);color:var(--blue)}
+.chip i{font-size:12px}
+
+/* Input area */
+.input-area{
+  padding:14px 22px;background:var(--white);
+  border-top:1px solid var(--border);flex-shrink:0;
+}
+.input-row{display:flex;gap:10px;align-items:flex-end}
+.chat-input-wrap{flex:1;position:relative}
+.chat-input{
+  width:100%;padding:11px 46px 11px 16px;
+  border:1.5px solid var(--border);border-radius:24px;
+  font-family:'Inter',sans-serif;font-size:13.5px;
+  color:var(--text);background:#fafbfc;outline:none;
+  resize:none;height:44px;line-height:1.4;
+  transition:border-color .15s,box-shadow .15s;
+}
+.chat-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(46,117,182,.1);background:#fff}
+.chat-input::placeholder{color:#bdc5cf}
+.send-btn{
+  width:44px;height:44px;background:var(--navy);border:none;
+  border-radius:50%;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;color:#fff;font-size:17px;flex-shrink:0;
+  transition:background .15s,transform .1s;
+}
+.send-btn:hover{background:var(--navy-d)}
+.send-btn:active{transform:scale(.95)}
+.send-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;font-size:12px;font-weight:500;border:none;border-radius:4px;padding:7px 14px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}.btn-ghost:hover{background:var(--grey);color:var(--navy)}
+.btn-primary{background:var(--navy);color:#fff}.btn-primary:hover{background:var(--navy-d)}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ═══ APP NAV SIDEBAR ═══ -->
+<aside class="app-sidebar">
+  <div class="sb-brand">
+    <div class="logo-mark">NL</div>
+    <div><div class="brand-name">Novva LMS</div><div class="brand-role">Student</div></div>
+  </div>
+  <nav class="sb-nav">
+    <a class="nav-link" href="Student Dashboard.html"><i class="ti ti-layout-dashboard"></i>Dashboard</a>
+    <a class="nav-link" href="Student Dashboard.html"><i class="ti ti-books"></i>My Courses</a>
+    <a class="nav-link" href="Student Dashboard.html"><i class="ti ti-report"></i>My Results</a>
+    <a class="nav-link" href="Student Dashboard.html"><i class="ti ti-chart-bar"></i>Analytics</a>
+    <a class="nav-link active"><i class="ti ti-robot"></i>AI Chatbot</a>
+  </nav>
+  <div class="sb-foot">
+    <a class="nav-link logout" href="Login Page.html"><i class="ti ti-logout"></i>Logout</a>
+  </div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main">
+
+  <!-- ─ COURSE SWITCHER ─ -->
+  <div class="course-sidebar">
+    <div class="cs-header">
+      <div class="cs-header-title">My Courses</div>
+      <div class="cs-header-sub">Select a course to chat</div>
+    </div>
+    <div class="cs-list" id="course-list"></div>
+    <div class="cs-footer">
+      <div class="cs-footer-info">
+        <i class="ti ti-info-circle" style="font-size:14px;flex-shrink:0;color:var(--blue);margin-top:1px"></i>
+        <span>Answers are based solely on uploaded lecture materials for the selected course.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─ CHAT ─ -->
+  <div class="chat-panel">
+
+    <div class="chat-header">
+      <div class="ch-left">
+        <div class="ai-avatar">
+          <i class="ti ti-robot"></i>
+          <div class="ai-avatar-online"></div>
+        </div>
+        <div>
+          <div class="ch-title" id="chat-course-title">CS-301 AI Assistant</div>
+          <div class="ch-sub"><div class="online-dot"></div>Online &nbsp;·&nbsp; RAG-Powered &nbsp;·&nbsp; <span id="chat-course-subtitle">Data Structures</span></div>
+        </div>
+      </div>
+      <div class="ch-right">
+        <button class="btn btn-ghost" onclick="clearChat()"><i class="ti ti-refresh"></i>New Chat</button>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <i class="ti ti-shield-check disc-icon"></i>
+      <span>Responses are strictly grounded in uploaded course materials for your selected course. Off-topic questions will be politely declined.</span>
+    </div>
+
+    <div class="messages-area" id="messages-area"></div>
+
+    <div class="chips-area" id="chips-area">
+      <div class="chips-label">Suggested Questions</div>
+      <div class="chips-row" id="chips-row"></div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-row">
+        <div class="chat-input-wrap">
+          <input class="chat-input" id="chat-input"
+            placeholder="Ask anything about your course material…"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}" />
+        </div>
+        <button class="send-btn" id="send-btn" onclick="sendMessage()"><i class="ti ti-send"></i></button>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+// ── DATA ──
+const courses = [
+  {
+    code:'CS-301', name:'Data Structures', teacher:'Dr. Sara Khan',
+    color:'#2E75B6', icon:'ti-binary-tree',
+    welcome:`Hello Ahmed! 👋 I'm your AI assistant for **CS-301 Data Structures**.\n\nI have access to all 5 uploaded lecture materials for this course. Feel free to ask me anything — from basic concepts to complex algorithms!`,
+    chips:[
+      'What is a linked list?',
+      'Explain binary search',
+      'Time complexity of Merge Sort',
+      'Stack vs Queue difference',
+    ],
+    responses:{
+      'What is a linked list?':{
+        text:`A **linked list** is a linear data structure where elements (called **nodes**) are stored in non-contiguous memory locations.\n\nEach node contains:\n• **Data** — the actual value\n• **Next pointer** — reference to the next node\n\n**Types:**\n• Singly Linked List — one-directional traversal\n• Doubly Linked List — bidirectional (has prev + next)\n• Circular Linked List — tail points back to head\n\n**Key operations:**\n• Insertion/Deletion at head → O(1)\n• Search → O(n)`,
+        src:'Lecture 2 – Arrays and Linked Lists.pdf'
+      },
+      'Explain binary search':{
+        text:`**Binary Search** is an efficient searching algorithm that works on **sorted arrays** by repeatedly halving the search space.\n\n**Algorithm steps:**\n1. Set left = 0, right = n-1\n2. Find mid = (left + right) / 2\n3. If arr[mid] == target → ✅ Found!\n4. If target < arr[mid] → search left half\n5. If target > arr[mid] → search right half\n6. Repeat until found or left > right\n\n**Complexity:**\n• Time: O(log n) — best, average & worst\n• Space: O(1) iterative, O(log n) recursive\n\n**Recurrence relation:** T(n) = T(n/2) + O(1)`,
+        src:'Lecture 1 – Introduction to Data Structures.pdf'
+      },
+      'Time complexity of Merge Sort':{
+        text:`**Merge Sort** uses a divide-and-conquer strategy and has consistent performance across all cases.\n\n**Time Complexity:**\n• Best case: **O(n log n)**\n• Average case: **O(n log n)**\n• Worst case: **O(n log n)**\n\nThis makes it one of the few sorting algorithms that guarantees O(n log n) always!\n\n**Space Complexity:** O(n) — needs auxiliary array\n\n**How it works:**\n1. Divide array into two halves → O(log n) levels\n2. Recursively sort each half\n3. Merge sorted halves → O(n) per level`,
+        src:'Lecture 3 – Sorting Algorithms.pdf'
+      },
+      'Stack vs Queue difference':{
+        text:`**Stack** and **Queue** are both linear data structures but differ in how elements are accessed:\n\n| Feature | Stack | Queue |\n|---------|-------|-------|\n| Principle | LIFO | FIFO |\n| Insert | Push (top) | Enqueue (rear) |\n| Remove | Pop (top) | Dequeue (front) |\n| Example | Undo/Redo | Print spool |\n\n**Stack real-world uses:** Browser back button, function call stack, expression evaluation\n\n**Queue real-world uses:** CPU scheduling, BFS graph traversal, ticket booking systems`,
+        src:'Lecture 4 – Stacks and Queues.pdf'
+      },
+    }
+  },
+  {
+    code:'SE-401', name:'Software Engineering', teacher:'Dr. Farrukh Iqbal',
+    color:'#1E8449', icon:'ti-layers-difference',
+    welcome:`Hello Ahmed! 👋 I'm your AI assistant for **SE-401 Software Engineering**.\n\nI can help you understand SDLC models, design patterns, Agile methodologies, UML diagrams, and more — all from your uploaded lecture materials!`,
+    chips:[
+      'What is SDLC?',
+      'Explain Agile vs Waterfall',
+      'What are design patterns?',
+      'What is UML?',
+    ],
+    responses:{
+      'What is SDLC?':{
+        text:`The **Software Development Life Cycle (SDLC)** is a structured framework that guides the creation of software from initial planning to final deployment.\n\n**Key Phases:**\n1. **Planning** — define scope, feasibility, resources\n2. **Requirements Analysis** — gather & document needs\n3. **System Design** — architecture & database design\n4. **Implementation** — actual coding\n5. **Testing** — unit, integration, system testing\n6. **Deployment** — release to production\n7. **Maintenance** — bug fixes, updates\n\n**Popular SDLC Models:** Waterfall, Agile, Spiral, RAD, V-Model`,
+        src:'Lecture 1 – SDLC Overview.pdf'
+      },
+      'Explain Agile vs Waterfall':{
+        text:`**Waterfall** and **Agile** are two fundamentally different SDLC models:\n\n**Waterfall:**\n• Sequential, phase-by-phase approach\n• Requirements fixed at the start\n• Late testing phase\n• Hard to accommodate changes\n• Best for: well-defined, stable projects\n\n**Agile:**\n• Iterative & incremental development\n• Requirements can evolve\n• Continuous testing throughout\n• High flexibility to change\n• Sprints: 1–4 week cycles\n• Best for: dynamic, fast-changing projects`,
+        src:'Lecture 4 – Agile and Scrum.pdf'
+      },
+      'What are design patterns?':{
+        text:`**Design Patterns** are proven, reusable solutions to commonly occurring software design problems — they are templates, not code.\n\n**Three categories:**\n\n**1. Creational** (object creation)\n• Singleton, Factory, Abstract Factory, Builder, Prototype\n\n**2. Structural** (class/object composition)\n• Adapter, Bridge, Composite, Decorator, Facade, Proxy\n\n**3. Behavioral** (object communication)\n• Observer, Strategy, Command, Iterator, Template Method\n\n**Example — Observer Pattern:** Used in event systems where multiple objects listen to state changes (e.g., UI components reacting to data changes)`,
+        src:'Lecture 7 – Design Patterns.pdf'
+      },
+      'What is UML?':{
+        text:`**UML (Unified Modeling Language)** is a standardized visual language for designing and documenting software systems.\n\n**Diagram types:**\n\n**Structural Diagrams:**\n• Class Diagram — classes, attributes, relationships\n• Component Diagram — system components\n• Deployment Diagram — hardware/software mapping\n\n**Behavioral Diagrams:**\n• Use Case Diagram — system functionality from user's view\n• Sequence Diagram — object interactions over time\n• Activity Diagram — workflow & processes\n• State Diagram — state transitions`,
+        src:'Lecture 5 – UML Diagrams.pdf'
+      },
+    }
+  },
+  {
+    code:'DS-201', name:'Data Science', teacher:'Dr. Sara Khan',
+    color:'#f39c12', icon:'ti-chart-scatter',
+    welcome:`Hello Ahmed! 👋 I'm your AI assistant for **DS-201 Data Science**.\n\nI can help you with Python, Pandas, NumPy, data visualization, machine learning fundamentals, and more — all sourced from your course materials!`,
+    chips:[
+      'What is a DataFrame?',
+      'How to handle missing values?',
+      'Explain data normalization',
+      'What is EDA?',
+    ],
+    responses:{
+      'What is a DataFrame?':{
+        text:`A **DataFrame** is Pandas' primary 2D labeled data structure — think of it as a spreadsheet or SQL table in Python.\n\n**Key characteristics:**\n• Rows and columns with labels (index)\n• Can hold **heterogeneous** data types per column\n• Built-in support for missing values (NaN)\n\n**Creating a DataFrame:**\n\`\`\`python\nimport pandas as pd\ndf = pd.DataFrame({'Name':['Ali','Sara'],'Score':[85,90]})\n\`\`\`\n\n**Common operations:**\n• df.head(n) — first n rows\n• df.info() — dtype summary\n• df.describe() — statistics\n• df.groupby() — aggregation\n• df.merge() — join operations`,
+        src:'Chapter 2 – Python for Data Analysis.pdf'
+      },
+      'How to handle missing values?':{
+        text:`Missing data is represented as **NaN** (Not a Number) in Pandas. Handling it correctly is crucial for data quality.\n\n**Detect missing values:**\n\`\`\`python\ndf.isnull().sum()  # count per column\n\`\`\`\n\n**Strategies:**\n\n**1. Deletion:**\n• \`df.dropna()\` — drop rows with any NaN\n• \`df.dropna(axis=1)\` — drop columns\n\n**2. Imputation:**\n• \`df.fillna(df.mean())\` — fill with mean\n• \`df.fillna(method='ffill')\` — forward fill\n• \`df.fillna(method='bfill')\` — backward fill\n\n**3. Interpolation:**\n• \`df.interpolate()\` — good for time-series\n\n**Best practice:** Analyze the *pattern* of missingness (MCAR/MAR/MNAR) before choosing a strategy`,
+        src:'Lab Manual – Pandas & NumPy.docx'
+      },
+      'Explain data normalization':{
+        text:`**Data Normalization** scales features to a common range to prevent features with larger values from dominating the model.\n\n**Min-Max Scaling (Normalization):**\n• Formula: x' = (x − min) / (max − min)\n• Output range: [0, 1]\n• Use when: bounded range needed, no outliers\n\`\`\`python\nfrom sklearn.preprocessing import MinMaxScaler\nscaler = MinMaxScaler()\ndf_scaled = scaler.fit_transform(df)\n\`\`\`\n\n**Z-Score Standardization:**\n• Formula: x' = (x − μ) / σ\n• Output: mean=0, std=1\n• Use when: algorithm assumes Gaussian distribution (SVM, PCA, logistic regression)`,
+        src:'Chapter 3 – Data Preprocessing.pdf'
+      },
+      'What is EDA?':{
+        text:`**Exploratory Data Analysis (EDA)** is the process of analyzing data sets to summarize their main characteristics using visual and statistical methods.\n\n**Goal:** Understand patterns, detect anomalies, test hypotheses before modeling.\n\n**Key EDA steps:**\n1. **Shape & types** — df.shape, df.dtypes\n2. **Descriptive stats** — df.describe()\n3. **Missing values** — df.isnull().sum()\n4. **Distributions** — histograms, boxplots\n5. **Correlations** — heatmap of correlation matrix\n6. **Outliers** — IQR method or z-score\n\n**Visualization tools:** Matplotlib, Seaborn, Plotly`,
+        src:'Chapter 4 – Exploratory Data Analysis.pdf'
+      },
+    }
+  },
+  {
+    code:'AI-501', name:'Artificial Intelligence', teacher:'Dr. Nadia Qureshi',
+    color:'#8e44ad', icon:'ti-brain',
+    welcome:`Hello Ahmed! 👋 I'm your AI assistant for **AI-501 Artificial Intelligence**.\n\nAsk me about search algorithms, machine learning, neural networks, knowledge representation, and more — all from your AI course materials!`,
+    chips:[
+      'What is machine learning?',
+      'Explain neural networks',
+      'What is reinforcement learning?',
+      'A* vs Dijkstra?',
+    ],
+    responses:{
+      'What is machine learning?':{
+        text:`**Machine Learning (ML)** is a subset of AI that enables systems to **learn from data** and improve performance without being explicitly programmed for each task.\n\n**Three main paradigms:**\n\n**1. Supervised Learning** (labeled data)\n• Classification — predict categories (spam/not spam)\n• Regression — predict continuous values (house price)\n• Algorithms: Linear Regression, SVM, Decision Trees, Random Forest\n\n**2. Unsupervised Learning** (unlabeled data)\n• Clustering: K-Means, DBSCAN\n• Dimensionality Reduction: PCA\n\n**3. Reinforcement Learning**\n• Agent learns through trial, error, and rewards\n• Applications: game AI, robotics`,
+        src:'Lecture 2 – Introduction to ML.pdf'
+      },
+      'Explain neural networks':{
+        text:`**Artificial Neural Networks (ANN)** are computing systems loosely inspired by biological neurons in the brain.\n\n**Architecture:**\n• **Input Layer** — receives feature data\n• **Hidden Layers** — learns representations\n• **Output Layer** — produces predictions\n\n**How learning works:**\n1. Forward pass — compute predictions\n2. Calculate loss (error)\n3. Backpropagation — compute gradients\n4. Update weights via gradient descent\n\n**Activation functions:**\n• ReLU: f(x) = max(0,x) — most common\n• Sigmoid: f(x) = 1/(1+e⁻ˣ) — binary output\n• Tanh: range [-1,1]\n\n**Deep Learning** = neural networks with many hidden layers`,
+        src:'Lecture 5 – Neural Networks.pdf'
+      },
+      'What is reinforcement learning?':{
+        text:`**Reinforcement Learning (RL)** is a type of ML where an **agent** learns by interacting with an environment to maximize cumulative **reward**.\n\n**Key components:**\n• **Agent** — the learner/decision-maker\n• **Environment** — the world the agent acts in\n• **State (S)** — current situation\n• **Action (A)** — what the agent can do\n• **Reward (R)** — feedback signal\n• **Policy (π)** — agent's strategy\n\n**Key algorithms:**\n• Q-Learning — value-based\n• SARSA — on-policy\n• PPO, A3C — policy gradient methods\n\n**Applications:** AlphaGo, autonomous driving, robot manipulation, game playing`,
+        src:'Lecture 8 – Reinforcement Learning.pdf'
+      },
+      'A* vs Dijkstra?':{
+        text:`Both **A*** and **Dijkstra's** are graph search algorithms for finding shortest paths, but differ in their approach:\n\n| Feature | Dijkstra | A* |\n|---------|----------|----|\n| Type | Uninformed | Informed (heuristic) |\n| Heuristic | ❌ None | ✅ h(n) |\n| Explores | All nodes | Guided toward goal |\n| Optimality | ✅ Always optimal | ✅ If h(n) is admissible |\n| Speed | Slower | Faster (with good h) |\n\n**A* formula:** f(n) = g(n) + h(n)\n• g(n) = actual cost from start\n• h(n) = estimated cost to goal\n\n**When to use A*:** Pathfinding with a goal (maps, games)\n**When to use Dijkstra:** Finding shortest paths to all nodes`,
+        src:'Lecture 3 – Search Algorithms.pdf'
+      },
+    }
+  },
+];
+
+// ── STATE ──
+let activeCourse = 0;
+let isTyping = false;
+let msgHistory = {};
+
+courses.forEach(c => { msgHistory[c.code] = []; });
+
+// ── INIT ──
+renderCourseList();
+initChat(0);
+
+// ── COURSE LIST ──
+function renderCourseList() {
+  document.getElementById('course-list').innerHTML = courses.map((c,i) => `
+    <div class="course-item ${activeCourse===i?'active':''}" onclick="switchCourse(${i})">
+      <div class="ci-icon" style="background:${c.color}">
+        <i class="ti ${c.icon}" style="font-size:17px"></i>
+      </div>
+      <div>
+        <div class="ci-code">${c.code}</div>
+        <div class="ci-name">${c.name}</div>
+        ${activeCourse===i?'<div class="ci-badge"><div class="ci-badge-dot"></div>Active</div>':''}
+      </div>
+    </div>`).join('');
+}
+
+function switchCourse(idx) {
+  if (idx === activeCourse) return;
+  activeCourse = idx;
+  renderCourseList();
+  initChat(idx);
+}
+
+// ── INIT CHAT ──
+function initChat(idx) {
+  const c = courses[idx];
+  document.getElementById('chat-course-title').textContent = `${c.code} AI Assistant`;
+  document.getElementById('chat-course-subtitle').textContent = c.name;
+  renderMessages(c.code);
+  renderChips(c);
+}
+
+function clearChat() {
+  const c = courses[activeCourse];
+  msgHistory[c.code] = [];
+  renderMessages(c.code);
+  renderChips(c);
+}
+
+// ── MESSAGES ──
+function renderMessages(code) {
+  const area = document.getElementById('messages-area');
+  const c = courses.find(x => x.code === code);
+  const history = msgHistory[code];
+
+  if (!history.length) {
+    area.innerHTML = buildWelcomeHTML(c);
+  } else {
+    area.innerHTML = buildWelcomeHTML(c) + history.map(m => buildMsgHTML(m)).join('');
+  }
+  area.scrollTop = area.scrollHeight;
+}
+
+function buildWelcomeHTML(c) {
+  const now = formatTime();
+  const formatted = c.welcome
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\n/g,'<br>');
+  return `<div class="welcome-wrap">
+    <div style="display:flex;gap:10px;align-items:flex-start">
+      <div class="msg-avatar ai-msg-avatar"><i class="ti ti-robot"></i></div>
+      <div>
+        <div class="welcome-bubble">${formatted}</div>
+        <div class="msg-time">${now}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function buildMsgHTML(m) {
+  if (m.role === 'user') {
+    return `<div class="msg-row user-row">
+      <div class="msg-avatar user-msg-avatar">AH</div>
+      <div class="msg-content">
+        <div class="bubble user-bubble">${escHTML(m.text)}</div>
+        <div class="msg-time">${m.time}</div>
+      </div>
+    </div>`;
+  } else if (m.role === 'fallback') {
+    return `<div class="msg-row ai-row">
+      <div class="msg-avatar ai-msg-avatar"><i class="ti ti-robot"></i></div>
+      <div class="msg-content">
+        <div class="bubble fallback-bubble"><i class="ti ti-ban" style="font-size:13px;margin-right:4px"></i>${m.text}</div>
+        <div class="msg-time">${m.time}</div>
+      </div>
+    </div>`;
+  } else {
+    const formatted = m.text
+      .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+      .replace(/\n/g,'<br>');
+    return `<div class="msg-row ai-row">
+      <div class="msg-avatar ai-msg-avatar"><i class="ti ti-robot"></i></div>
+      <div class="msg-content">
+        <div class="bubble ai-bubble">${formatted}</div>
+        ${m.src ? `<div class="source-cite"><i class="ti ti-file-description" style="font-size:11px"></i>${m.src}</div>` : ''}
+        <div class="msg-time">${m.time}</div>
+      </div>
+    </div>`;
+  }
+}
+
+function renderChips(c) {
+  const area = document.getElementById('chips-area');
+  const row = document.getElementById('chips-row');
+  const code = c.code;
+  const usedChips = msgHistory[code].filter(m=>m.role==='user').map(m=>m.text);
+  const remaining = c.chips.filter(ch => !usedChips.includes(ch));
+  if (!remaining.length) { area.style.display='none'; return; }
+  area.style.display='block';
+  row.innerHTML = remaining.map(ch =>
+    `<div class="chip" onclick="sendChip('${ch.replace(/'/g,"\\'")}')" title="${ch}">
+      <i class="ti ti-message-question"></i>${ch}
+    </div>`
+  ).join('');
+}
+
+// ── SEND ──
+const offTopicWords = ['cricket','football','weather','movie','song','recipe','joke','stock','price','elon','celebrity','news','bitcoin','crypto','meme','game','netflix'];
+function isOffTopic(q) {
+  const lq = q.toLowerCase();
+  return offTopicWords.some(w => lq.includes(w));
+}
+
+function sendChip(q) {
+  document.getElementById('chat-input').value = q;
+  sendMessage();
+}
+
+function sendMessage() {
+  if (isTyping) return;
+  const inp = document.getElementById('chat-input');
+  const q = inp.value.trim();
+  if (!q) return;
+  inp.value = '';
+
+  const code = courses[activeCourse].code;
+  const now = formatTime();
+
+  // Add user msg
+  msgHistory[code].push({ role:'user', text:q, time:now });
+  renderMessages(code);
+  renderChips(courses[activeCourse]);
+
+  // Show typing
+  isTyping = true;
+  document.getElementById('send-btn').disabled = true;
+  showTyping();
+
+  setTimeout(() => {
+    removeTyping();
+    isTyping = false;
+    document.getElementById('send-btn').disabled = false;
+
+    const c = courses[activeCourse];
+    const resp = c.responses[q];
+    const replyTime = formatTime();
+
+    if (isOffTopic(q)) {
+      msgHistory[code].push({
+        role:'fallback',
+        text:`I can only answer questions related to your <strong>${code} ${c.name}</strong> course materials. Please ask about topics from your uploaded lectures and materials.`,
+        time:replyTime
+      });
+    } else if (resp) {
+      msgHistory[code].push({ role:'ai', text:resp.text, src:resp.src, time:replyTime });
+    } else {
+      // Generic contextual fallback
+      const generics = [
+        `Based on the uploaded materials for **${code} ${c.name}**, this topic is covered in your lecture files. I'd recommend reviewing the relevant lecture PDF for a detailed explanation, and feel free to rephrase your question if you'd like me to pinpoint something specific.`,
+        `Great question! This appears to relate to **${code}** course content. While I don't have a pre-loaded answer for this exact phrasing, the concept is covered in your lecture materials — try one of the suggested questions above or rephrase for more specific results.`,
+        `I found relevant context in your **${code}** course materials. For a comprehensive answer, please review the uploaded lecture files. You can also ask me about a specific sub-topic within ${c.name}!`,
+      ];
+      msgHistory[code].push({
+        role:'ai',
+        text: generics[Math.floor(Math.random() * generics.length)],
+        src:`${code} Course Materials`,
+        time:replyTime
+      });
+    }
+    renderMessages(code);
+    renderChips(courses[activeCourse]);
+  }, 1300 + Math.random() * 700);
+}
+
+// ── TYPING INDICATOR ──
+function showTyping() {
+  const area = document.getElementById('messages-area');
+  const el = document.createElement('div');
+  el.className = 'typing-row';
+  el.id = 'typing-ind';
+  el.innerHTML = `<div class="msg-avatar ai-msg-avatar"><i class="ti ti-robot"></i></div>
+    <div class="typing-bubble"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div>`;
+  area.appendChild(el);
+  area.scrollTop = area.scrollHeight;
+}
+function removeTyping() {
+  document.getElementById('typing-ind')?.remove();
+}
+
+// ── UTILS ──
+function formatTime() {
+  return new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+}
+function escHTML(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>

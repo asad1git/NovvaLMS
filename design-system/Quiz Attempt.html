@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Quiz Attempt — Novva LMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<style>
+:root{
+  --navy:#1F3864; --navy-d:#152847; --blue:#2E75B6; --blue-bg:#E6F1FB;
+  --grey:#F4F6F9; --white:#fff; --danger:#A32D2D; --danger-bg:#fdf0f0;
+  --success:#1E8449; --success-bg:#EAF3DE; --amber-bg:#FAEEDA; --amber-text:#633806;
+  --border:#e2e8f0; --text:#1a2332; --muted:#64748b; --r:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Inter',sans-serif;font-size:14px;color:var(--text);background:var(--grey);overflow:hidden}
+
+/* ── SCREENS ── */
+.screen{position:fixed;inset:0;display:none;flex-direction:column}
+.screen.visible{display:flex}
+
+/* ══════════════════════
+   QUIZ SCREEN
+══════════════════════ */
+/* Top bar */
+.quiz-topbar{
+  height:60px; background:var(--white);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 24px; flex-shrink:0;
+  box-shadow:0 1px 4px rgba(0,0,0,.06); z-index:10;
+}
+.qt-left{display:flex;align-items:center;gap:14px}
+.qt-logo{width:32px;height:32px;background:var(--blue);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.qt-title{font-size:16px;font-weight:700;color:var(--navy)}
+.qt-meta{font-size:12px;color:var(--muted);margin-top:1px}
+.qt-center{display:flex;align-items:center;gap:8px}
+.autosave{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);padding:5px 10px;background:var(--grey);border-radius:20px}
+.save-dot{width:7px;height:7px;border-radius:50%;background:var(--success);flex-shrink:0;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* Timer */
+.timer{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 16px;border-radius:6px;
+  background:var(--blue-bg);border:1.5px solid var(--blue);
+  font-size:18px;font-weight:700;color:var(--blue);
+  transition:background .3s,border-color .3s,color .3s;
+  min-width:110px;justify-content:center;
+}
+.timer.warning{background:var(--amber-bg);border-color:var(--amber-text);color:var(--amber-text)}
+.timer.danger{background:var(--danger-bg);border-color:var(--danger);color:var(--danger);animation:timerShake .5s ease infinite}
+@keyframes timerShake{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+
+/* Body split */
+.quiz-body{flex:1;display:flex;overflow:hidden}
+
+/* Navigator panel */
+.nav-panel{
+  width:240px;min-width:240px;background:var(--white);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:20px;
+  overflow-y:auto;flex-shrink:0;
+}
+.nav-panel-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:14px}
+.nav-legend{display:flex;flex-direction:column;gap:7px;margin-bottom:18px;padding:12px;background:var(--grey);border-radius:6px}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.legend-dot{width:22px;height:22px;border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+.ld-answered{background:var(--navy);color:#fff}
+.ld-current{background:var(--white);border:2.5px solid var(--blue);color:var(--blue)}
+.ld-unanswered{background:var(--white);border:2px solid var(--border);color:var(--muted)}
+
+.nav-dots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:20px}
+.nav-dot{
+  aspect-ratio:1;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:600;cursor:pointer;
+  border:2px solid var(--border);background:var(--white);color:var(--muted);
+  transition:all .15s;
+}
+.nav-dot:hover{border-color:var(--blue);color:var(--blue)}
+.nav-dot.answered{background:var(--navy);color:#fff;border-color:var(--navy)}
+.nav-dot.current{border:2.5px solid var(--blue);color:var(--blue);background:var(--blue-bg)}
+.nav-dot.answered.current{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+.nav-progress{margin-top:auto}
+.np-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+.np-bar{height:8px;background:#e9ecef;border-radius:4px;overflow:hidden}
+.np-fill{height:100%;background:var(--navy);border-radius:4px;transition:width .3s ease}
+
+/* Main question area */
+.question-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.q-scroll{flex:1;overflow-y:auto;padding:28px 40px}
+
+.q-card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:28px 32px;box-shadow:0 1px 6px rgba(0,0,0,.06);max-width:800px;margin:0 auto;width:100%}
+
+.q-header{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.q-num{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;border-radius:20px;padding:3px 10px;white-space:nowrap;gap:4px}
+.b-mcq{background:var(--blue-bg);color:#0C447C}
+.b-subj{background:var(--amber-bg);color:var(--amber-text)}
+
+.q-text{font-size:16px;font-weight:600;color:var(--text);line-height:1.6;margin-bottom:24px}
+
+/* MCQ Options */
+.options{display:flex;flex-direction:column;gap:10px}
+.option{
+  display:flex;align-items:flex-start;gap:14px;
+  padding:14px 16px;border-radius:6px;
+  border:1.5px solid var(--border);cursor:pointer;
+  transition:all .15s;background:var(--white);
+}
+.option:hover{border-color:var(--blue);background:var(--blue-bg)}
+.option.selected{border-color:var(--navy);background:#f0f4fb}
+.option-letter{
+  width:30px;height:30px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;flex-shrink:0;
+  border:2px solid var(--border);color:var(--muted);
+  transition:all .15s;margin-top:-1px;
+}
+.option.selected .option-letter{background:var(--navy);color:#fff;border-color:var(--navy)}
+.option-text{font-size:14px;color:var(--text);line-height:1.55;padding-top:4px}
+.option.selected .option-text{font-weight:500}
+
+/* Textarea */
+.subj-wrap{position:relative}
+.subj-ta{
+  width:100%;min-height:160px;resize:vertical;
+  padding:14px 16px;border:1.5px solid var(--border);
+  border-radius:6px;font-family:'Inter',sans-serif;
+  font-size:14px;line-height:1.65;color:var(--text);
+  background:#fafbfc;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+.subj-ta:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(46,117,182,.1);background:#fff}
+.subj-ta.answered{border-color:var(--success)}
+.word-count{font-size:11px;color:var(--muted);text-align:right;margin-top:5px}
+
+/* Bottom bar */
+.quiz-bottombar{
+  height:64px;background:var(--white);
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 40px;flex-shrink:0;
+  box-shadow:0 -1px 4px rgba(0,0,0,.05);
+}
+.bb-center{font-size:13px;color:var(--muted);text-align:center}
+.bb-center strong{color:var(--navy)}
+
+.btn{display:inline-flex;align-items:center;gap:7px;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;border:none;border-radius:4px;padding:9px 18px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--navy);color:#fff}.btn-primary:hover{background:var(--navy-d)}
+.btn-ghost{background:transparent;color:var(--muted);border:1.5px solid var(--border)}.btn-ghost:hover{background:var(--grey);color:var(--navy)}
+.btn-success{background:var(--success);color:#fff}.btn-success:hover{background:#176b3b}
+.btn-sec{background:var(--blue-bg);color:var(--blue)}.btn-sec:hover{background:#d0e6f8}
+.btn-lg{padding:12px 28px;font-size:14px;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+/* ══════════════════════
+   MODAL
+══════════════════════ */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(3px)}
+.overlay.open{display:flex}
+.modal{background:var(--white);border-radius:var(--r);width:90%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:mIn .2s ease;overflow:hidden}
+@keyframes mIn{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:none}}
+.mhd{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--border)}
+.mhd h3{font-size:16px;font-weight:700;color:var(--navy)}
+.mbdy{padding:22px}
+.mft{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+.modal-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.ms-item{background:var(--grey);border-radius:6px;padding:12px 14px;text-align:center}
+.ms-val{font-size:22px;font-weight:700;color:var(--navy)}
+.ms-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin-top:2px}
+
+/* ══════════════════════
+   RESULT SCREEN
+══════════════════════ */
+#screen-result{background:var(--grey);align-items:center;justify-content:center}
+.result-card{background:var(--white);border-radius:12px;border:1px solid var(--border);padding:44px 48px;box-shadow:0 4px 24px rgba(0,0,0,.08);text-align:center;max-width:480px;width:100%;animation:slideUp .4s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+
+.score-circle-wrap{position:relative;width:140px;height:140px;margin:0 auto 24px}
+.score-circle-wrap svg{transform:rotate(-90deg)}
+.score-circle-bg{fill:none;stroke:#e9ecef;stroke-width:10}
+.score-circle-fg{fill:none;stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1)}
+.score-pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.score-num{font-size:28px;font-weight:800;color:var(--navy)}
+.score-pct-lbl{font-size:11px;color:var(--muted)}
+
+.result-title{font-size:22px;font-weight:700;color:var(--navy);margin-bottom:8px}
+.result-sub{font-size:14px;color:var(--muted);margin-bottom:20px}
+.result-badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;border-radius:20px;padding:6px 18px;margin-bottom:28px}
+.rb-pass{background:var(--success-bg);color:var(--success)}
+.rb-fail{background:var(--danger-bg);color:var(--danger)}
+
+.result-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:32px}
+.rs-item{background:var(--grey);border-radius:8px;padding:14px 12px;text-align:center}
+.rs-val{font-size:20px;font-weight:700;color:var(--navy);margin-bottom:3px}
+.rs-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.result-actions{display:flex;gap:12px;justify-content:center}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:10px}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ QUIZ SCREEN ══════════════ -->
+<div class="screen visible" id="screen-quiz">
+
+  <!-- Top bar -->
+  <div class="quiz-topbar">
+    <div class="qt-left">
+      <div class="qt-logo">NL</div>
+      <div>
+        <div class="qt-title">CS-301 · Quiz 3: Stacks and Queues</div>
+        <div class="qt-meta">Data Structures &nbsp;·&nbsp; Mixed Quiz &nbsp;·&nbsp; Dr. Sara Khan</div>
+      </div>
+    </div>
+    <div class="qt-center">
+      <div class="autosave" id="autosave-status">
+        <div class="save-dot" id="save-dot"></div>
+        <span id="save-label">Auto-saved</span>
+      </div>
+    </div>
+    <div class="timer" id="timer">
+      <i class="ti ti-clock" style="font-size:17px"></i>
+      <span id="timer-display">30:00</span>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="quiz-body">
+
+    <!-- Navigator -->
+    <div class="nav-panel">
+      <div class="nav-panel-title">Question Navigator</div>
+      <div class="nav-legend">
+        <div class="legend-item"><div class="legend-dot ld-answered">✓</div><span>Answered</span></div>
+        <div class="legend-item"><div class="legend-dot ld-current">3</div><span>Current</span></div>
+        <div class="legend-item"><div class="legend-dot ld-unanswered">5</div><span>Unanswered</span></div>
+      </div>
+      <div class="nav-dots" id="nav-dots"></div>
+      <div class="nav-progress">
+        <div class="np-label">
+          <span id="progress-text">0 / 10 answered</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="np-bar"><div class="np-fill" id="np-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- Question -->
+    <div class="question-area">
+      <div class="q-scroll">
+        <div class="q-card" id="q-card">
+          <!-- rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Bottom bar -->
+      <div class="quiz-bottombar">
+        <button class="btn btn-ghost" id="prev-btn" onclick="goTo(currentQ-1)">
+          <i class="ti ti-arrow-left"></i> Previous
+        </button>
+        <div class="bb-center">
+          <div id="bb-status"></div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="btn btn-primary" id="next-btn" onclick="goTo(currentQ+1)">
+            Next <i class="ti ti-arrow-right"></i>
+          </button>
+          <button class="btn btn-success btn-lg" id="submit-btn" disabled onclick="openSubmitModal()" style="display:none">
+            <i class="ti ti-send"></i> Submit Quiz
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════ RESULT SCREEN ══════════════ -->
+<div class="screen" id="screen-result">
+  <div class="result-card">
+    <div style="font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:20px">Quiz Complete</div>
+
+    <div class="score-circle-wrap">
+      <svg viewBox="0 0 140 140" width="140" height="140">
+        <circle class="score-circle-bg" cx="70" cy="70" r="60"/>
+        <circle class="score-circle-fg" id="score-arc" cx="70" cy="70" r="60"
+          stroke-dasharray="377" stroke-dashoffset="377"/>
+      </svg>
+      <div class="score-pct">
+        <div class="score-num" id="res-score">0</div>
+        <div class="score-pct-lbl">out of 10</div>
+      </div>
+    </div>
+
+    <div class="result-title" id="res-title">Quiz Submitted</div>
+    <div class="result-sub">CS-301 · Quiz 3: Stacks and Queues</div>
+    <div class="result-badge" id="res-badge"></div>
+
+    <div class="result-stats">
+      <div class="rs-item"><div class="rs-val" id="res-pct">0%</div><div class="rs-lbl">Percentage</div></div>
+      <div class="rs-item"><div class="rs-val" id="res-correct">0</div><div class="rs-lbl">Correct</div></div>
+      <div class="rs-item"><div class="rs-val" id="res-time">—</div><div class="rs-lbl">Time Taken</div></div>
+    </div>
+
+    <div class="result-actions">
+      <a href="Student Dashboard.html" class="btn btn-ghost btn-lg"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+      <a href="Student Dashboard.html" class="btn btn-primary btn-lg" onclick="sessionStorage.setItem('novva_goto','analytics')"><i class="ti ti-chart-bar"></i> View Analytics</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ CONFIRM MODAL ══════════════ -->
+<div class="overlay" id="submit-overlay">
+  <div class="modal">
+    <div class="mhd">
+      <h3>Submit Quiz?</h3>
+      <button style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:20px;display:flex" onclick="closeModal()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="mbdy">
+      <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:4px">You are about to submit <strong style="color:var(--navy)">Quiz 3: Stacks and Queues</strong>. This action cannot be undone.</p>
+      <div class="modal-summary">
+        <div class="ms-item"><div class="ms-val" id="m-answered">0</div><div class="ms-lbl">Answered</div></div>
+        <div class="ms-item"><div class="ms-val" id="m-unanswered">10</div><div class="ms-lbl">Unanswered</div></div>
+      </div>
+      <p style="font-size:12px;color:var(--muted)">Make sure you've reviewed all your answers before submitting.</p>
+    </div>
+    <div class="mft">
+      <button class="btn btn-ghost" onclick="closeModal()">Go Back</button>
+      <button class="btn btn-success" onclick="submitQuiz()"><i class="ti ti-send"></i>Submit Now</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── QUIZ DATA ──
+const questions = [
+  {id:1, type:'MCQ', text:'What is the primary difference between a Stack and a Queue data structure?',
+   options:['Stack is LIFO; Queue is FIFO','Stack is FIFO; Queue is LIFO','Both use LIFO principle','Both use FIFO principle'],
+   correct:0},
+  {id:2, type:'MCQ', text:'Which operation removes an element from the top of a Stack?',
+   options:['Push','Enqueue','Pop','Dequeue'],
+   correct:2},
+  {id:3, type:'MCQ', text:'In a Queue, the operation that adds an element to the rear is called:',
+   options:['Push','Enqueue','Pop','Insert'],
+   correct:1},
+  {id:4, type:'MCQ', text:'What is the time complexity of push and pop operations on a Stack implemented with an array?',
+   options:['O(n) for both','O(log n) for push, O(1) for pop','O(1) for both','O(n) for push, O(1) for pop'],
+   correct:2},
+  {id:5, type:'MCQ', text:'Which real-world scenario best represents a Queue data structure?',
+   options:['A pile of books on a desk','Undo/redo operations in a text editor','Browser history navigation','A printer job spool'],
+   correct:3},
+  {id:6, type:'MCQ', text:'A Stack can be implemented using which of the following? (Best answer)',
+   options:['Only an array','Only a linked list','Both an array and a linked list','Neither; stacks need special hardware'],
+   correct:2},
+  {id:7, type:'MCQ', text:'What happens when you try to pop from an empty stack?',
+   options:['Returns null','Returns 0','Stack overflow','Stack underflow / exception'],
+   correct:3},
+  {id:8, type:'Subjective', text:'Explain the concept of a Circular Queue. How does it differ from a simple linear queue, and what problem does it solve?'},
+  {id:9, type:'Subjective', text:'Describe two real-world applications of Stack data structures and explain why a Stack is the appropriate choice for each application.'},
+  {id:10, type:'Subjective', text:'What is a Priority Queue? How is it different from a standard Queue, and give one practical example of where it would be used in software systems.'},
+];
+
+const TOTAL = questions.length;
+const DURATION_SEC = 30 * 60; // 30 minutes
+
+let currentQ = 0;
+let answers = new Array(TOTAL).fill(null); // null=unanswered, number=MCQ choice, string=subjective text
+let timerSec = DURATION_SEC;
+let timerInterval = null;
+let startTime = Date.now();
+let saveTimeout = null;
+
+// ── TIMER ──
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timerSec--;
+    updateTimerDisplay();
+    if (timerSec <= 0) {
+      clearInterval(timerInterval);
+      submitQuiz();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerSec / 60);
+  const s = timerSec % 60;
+  document.getElementById('timer-display').textContent =
+    String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  const el = document.getElementById('timer');
+  if (timerSec <= 60) {
+    el.className = 'timer danger';
+  } else if (timerSec <= 120) {
+    el.className = 'timer warning';
+  } else {
+    el.className = 'timer';
+  }
+}
+
+// ── RENDER QUESTION ──
+function renderQuestion(idx) {
+  const q = questions[idx];
+  const card = document.getElementById('q-card');
+
+  const badge = q.type === 'MCQ'
+    ? '<span class="badge b-mcq"><i class="ti ti-list-check" style="font-size:10px"></i>MCQ</span>'
+    : '<span class="badge b-subj"><i class="ti ti-writing" style="font-size:10px"></i>Subjective</span>';
+
+  let body = '';
+  if (q.type === 'MCQ') {
+    const letters = ['A','B','C','D'];
+    body = '<div class="options">' + q.options.map((opt, i) => {
+      const sel = answers[idx] === i ? 'selected' : '';
+      return `<div class="option ${sel}" onclick="selectMCQ(${idx},${i})">
+        <div class="option-letter">${letters[i]}</div>
+        <div class="option-text">${opt}</div>
+      </div>`;
+    }).join('') + '</div>';
+  } else {
+    const val = (answers[idx] && typeof answers[idx] === 'string') ? answers[idx] : '';
+    const answered = val.trim().length > 0 ? 'answered' : '';
+    body = `<div class="subj-wrap">
+      <textarea class="subj-ta ${answered}" id="subj-ta" placeholder="Type your answer here…"
+        oninput="handleSubjInput(${idx})">${val}</textarea>
+      <div class="word-count" id="word-count">${wordCount(val)} words</div>
+    </div>`;
+  }
+
+  card.innerHTML = `
+    <div class="q-header">
+      <div class="q-num">Question ${idx + 1} of ${TOTAL}</div>
+      ${badge}
+    </div>
+    <div class="q-text">${q.text}</div>
+    ${body}
+  `;
+  updateNav();
+}
+
+function wordCount(s) {
+  return s.trim() ? s.trim().split(/\s+/).length : 0;
+}
+
+// ── ANSWER HANDLERS ──
+function selectMCQ(qIdx, optIdx) {
+  answers[qIdx] = optIdx;
+  triggerAutoSave();
+  renderQuestion(qIdx);
+  updateSubmitBtn();
+}
+
+function handleSubjInput(qIdx) {
+  const ta = document.getElementById('subj-ta');
+  const val = ta.value;
+  answers[qIdx] = val;
+  ta.className = 'subj-ta ' + (val.trim() ? 'answered' : '');
+  document.getElementById('word-count').textContent = wordCount(val) + ' words';
+  triggerAutoSave();
+  updateNav();
+  updateSubmitBtn();
+}
+
+// ── NAV ──
+function goTo(idx) {
+  if (idx < 0 || idx >= TOTAL) return;
+  currentQ = idx;
+  renderQuestion(idx);
+  updateBottomBar();
+}
+
+function updateNav() {
+  const dots = document.getElementById('nav-dots');
+  dots.innerHTML = questions.map((q, i) => {
+    let cls = 'nav-dot';
+    const isAnswered = isQuestionAnswered(i);
+    if (isAnswered) cls += ' answered';
+    if (i === currentQ) cls += ' current';
+    return `<div class="${cls}" onclick="goTo(${i})">${i+1}</div>`;
+  }).join('');
+
+  const answered = answers.filter((a,i) => isQuestionAnswered(i)).length;
+  document.getElementById('progress-text').textContent = `${answered} / ${TOTAL} answered`;
+  document.getElementById('progress-pct').textContent = Math.round(answered / TOTAL * 100) + '%';
+  document.getElementById('np-fill').style.width = (answered / TOTAL * 100) + '%';
+}
+
+function isQuestionAnswered(i) {
+  const a = answers[i];
+  if (a === null) return false;
+  if (typeof a === 'number') return true;
+  if (typeof a === 'string') return a.trim().length > 0;
+  return false;
+}
+
+function updateBottomBar() {
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+  const submitBtn = document.getElementById('submit-btn');
+  const bbStatus = document.getElementById('bb-status');
+
+  prevBtn.disabled = currentQ === 0;
+  const isLast = currentQ === TOTAL - 1;
+  nextBtn.style.display = isLast ? 'none' : 'inline-flex';
+  submitBtn.style.display = isLast ? 'inline-flex' : 'none';
+
+  const answered = answers.filter((a,i) => isQuestionAnswered(i)).length;
+  bbStatus.innerHTML = `<strong>${answered}</strong> of <strong>${TOTAL}</strong> questions answered`;
+}
+
+function updateSubmitBtn() {
+  const all = questions.every((_, i) => isQuestionAnswered(i));
+  document.getElementById('submit-btn').disabled = !all;
+}
+
+// ── AUTO SAVE ──
+function triggerAutoSave() {
+  const dot = document.getElementById('save-dot');
+  const lbl = document.getElementById('save-label');
+  dot.style.background = '#f39c12';
+  lbl.textContent = 'Saving…';
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(() => {
+    dot.style.background = 'var(--success)';
+    lbl.textContent = 'Auto-saved';
+  }, 700);
+}
+
+// ── MODAL ──
+function openSubmitModal() {
+  const answered = answers.filter((a, i) => isQuestionAnswered(i)).length;
+  document.getElementById('m-answered').textContent = answered;
+  document.getElementById('m-unanswered').textContent = TOTAL - answered;
+  document.getElementById('submit-overlay').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('submit-overlay').classList.remove('open');
+}
+document.getElementById('submit-overlay').addEventListener('click', e => {
+  if (e.target.id === 'submit-overlay') closeModal();
+});
+
+// ── SUBMIT ──
+function submitQuiz() {
+  clearInterval(timerInterval);
+  closeModal();
+
+  // Score MCQ only (subjective is marked by teacher)
+  let correct = 0;
+  questions.forEach((q, i) => {
+    if (q.type === 'MCQ' && answers[i] === q.correct) correct++;
+  });
+  const mcqTotal = questions.filter(q => q.type === 'MCQ').length;
+  const timeTaken = Math.floor((Date.now() - startTime) / 1000);
+  const mm = Math.floor(timeTaken / 60);
+  const ss = timeTaken % 60;
+  const pct = Math.round(correct / mcqTotal * 100);
+  const pass = pct >= 50;
+
+  // Update result screen
+  document.getElementById('res-score').textContent = correct;
+  document.getElementById('res-pct').textContent = pct + '%';
+  document.getElementById('res-correct').textContent = correct + '/' + mcqTotal + ' MCQ';
+  document.getElementById('res-time').textContent = String(mm).padStart(2,'0') + ':' + String(ss).padStart(2,'0');
+  document.getElementById('res-title').textContent = pass ? 'Great work, Ahmed! 🎉' : 'Keep Practising, Ahmed';
+  document.getElementById('res-badge').className = 'result-badge ' + (pass ? 'rb-pass' : 'rb-fail');
+  document.getElementById('res-badge').innerHTML = pass
+    ? '<i class="ti ti-circle-check-filled"></i> PASSED'
+    : '<i class="ti ti-circle-x-filled"></i> FAILED';
+
+  // Animate circle
+  const circumference = 377;
+  const offset = circumference - (pct / 100) * circumference;
+  const arc = document.getElementById('score-arc');
+  arc.style.stroke = pass ? 'var(--success)' : 'var(--danger)';
+  setTimeout(() => { arc.style.strokeDashoffset = offset; }, 100);
+
+  // Show result screen
+  document.getElementById('screen-quiz').classList.remove('visible');
+  document.getElementById('screen-result').classList.add('visible');
+}
+
+// ── INIT ──
+renderQuestion(0);
+updateBottomBar();
+startTimer();
+</script>
+</body>
+</html>

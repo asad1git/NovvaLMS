@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Student Dashboard — Novva LMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<style>
+:root{
+  --navy:#1F3864;--navy-d:#152847;--blue:#2E75B6;--blue-bg:#E6F1FB;
+  --grey:#F4F6F9;--white:#fff;--danger:#A32D2D;--danger-bg:#fdf0f0;
+  --success:#1E8449;--success-bg:#EAF3DE;--amber-bg:#FAEEDA;--amber-text:#633806;
+  --border:#e2e8f0;--text:#1a2332;--muted:#64748b;--r:8px;--sh:0 1px 4px rgba(0,0,0,.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;font-size:14px;color:var(--text)}
+.app{display:flex;height:100vh}
+
+/* Sidebar */
+.sidebar{width:200px;min-width:200px;height:100vh;background:var(--navy);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.sb-brand{display:flex;align-items:center;gap:10px;padding:18px 16px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo-mark{width:36px;height:36px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.brand-name{font-size:14px;font-weight:700;color:#fff}.brand-role{font-size:11px;color:rgba(255,255,255,.42)}
+.sb-nav{flex:1;padding:10px 0}
+.nav-link{display:flex;align-items:center;gap:9px;padding:9px 16px;color:rgba(255,255,255,.65);text-decoration:none;font-size:13px;font-weight:500;border-left:3px solid transparent;cursor:pointer;transition:all .15s;user-select:none}
+.nav-link i{font-size:17px;flex-shrink:0}
+.nav-link:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-link.active{background:rgba(255,255,255,.1);color:#fff;border-left-color:var(--blue)}
+.sb-foot{padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.nav-link.logout:hover{background:rgba(163,45,45,.2);color:#f99}
+
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;height:100vh;overflow:hidden}
+.topbar{height:58px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.topbar-title{font-size:18px;font-weight:700;color:var(--navy)}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.topbar-avatar{width:36px;height:36px;background:var(--amber-text);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.topbar-name{font-size:13px;font-weight:600;color:var(--text);text-align:right}
+.topbar-sub{font-size:11px;color:var(--muted);text-align:right}
+
+.content{flex:1;overflow-y:auto;padding:24px;background:var(--grey)}
+.page{display:none}
+.page.active{display:block;animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* Cards */
+.card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:20px;box-shadow:var(--sh)}
+.card-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.stat-card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:18px 20px;box-shadow:var(--sh);display:flex;align-items:center;gap:14px}
+.stat-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.stat-val{font-size:26px;font-weight:700;color:var(--text);line-height:1}
+.stat-lbl{font-size:12px;color:var(--muted);margin-top:3px}
+
+/* Grids */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.mb16{margin-bottom:16px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;border:none;border-radius:4px;padding:8px 16px;cursor:pointer;transition:all .15s;white-space:nowrap;text-decoration:none}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--navy);color:#fff}.btn-primary:hover{background:var(--navy-d)}
+.btn-sec{background:var(--blue-bg);color:var(--blue)}.btn-sec:hover{background:#d0e6f8}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}.btn-ghost:hover{background:var(--grey)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.icon-btn{padding:6px;border-radius:4px;background:transparent;color:var(--muted);border:none;cursor:pointer;font-size:16px;display:inline-flex;transition:all .15s}
+.icon-btn:hover{background:var(--grey);color:var(--navy)}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.b-mcq{background:var(--blue-bg);color:#0C447C}
+.b-subj{background:var(--amber-bg);color:var(--amber-text)}
+.b-mixed{background:#f0f0f5;color:#374151}
+.b-approved{background:var(--success-bg);color:#27500A}
+.b-pending{background:var(--amber-bg);color:var(--amber-text)}
+.b-course{background:#f0f4fa;color:var(--navy);font-size:11px;font-weight:700;border-radius:4px;padding:2px 7px}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);border-bottom:1px solid var(--border);padding:8px 12px;white-space:nowrap}
+tbody td{padding:11px 12px;border-bottom:1px solid #f1f3f6;vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#f8fafc}
+
+/* Active quiz card */
+.quiz-list{display:flex;flex-direction:column;gap:10px}
+.quiz-item{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--white);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh)}
+.quiz-item:hover{border-color:var(--blue)}
+.quiz-ic{width:40px;height:40px;background:var(--blue-bg);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--blue);flex-shrink:0}
+.quiz-name{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px}
+.quiz-meta{font-size:12px;color:var(--muted)}
+.quiz-due{font-size:11px;font-weight:600;color:var(--danger);margin-top:2px}
+
+/* Course cards */
+.courses-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.course-card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;box-shadow:var(--sh)}
+.cc-bar{height:4px}
+.cc-body{padding:16px 18px 14px}
+.cc-code{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--blue);margin-bottom:4px}
+.cc-name{font-size:15px;font-weight:700;color:var(--text);margin-bottom:2px}
+.cc-teacher{font-size:12px;color:var(--muted);margin-bottom:12px}
+.cc-progress{margin-bottom:12px}
+.cc-progress-lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px}
+.cc-track{height:6px;background:#e9ecef;border-radius:3px;overflow:hidden}
+.cc-fill{height:100%;border-radius:3px;background:var(--blue)}
+.cc-actions{display:flex;gap:8px}
+
+/* Filter tabs */
+.filter-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.filter-tab{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1.5px solid var(--border);background:var(--white);color:var(--muted);transition:all .15s}
+.filter-tab:hover{border-color:var(--blue);color:var(--blue)}
+.filter-tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* Bar chart */
+.bar-row{margin-bottom:10px}
+.bar-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px}
+.bar-meta .btopic{font-weight:500;color:var(--text)}
+.bar-track{height:10px;background:#e9ecef;border-radius:5px;overflow:hidden}
+.bar-fill{height:100%;border-radius:5px;transition:width .5s ease}
+.bar-green{background:var(--success)}
+.bar-amber{background:#f39c12}
+.bar-red{background:var(--danger)}
+
+/* Weak topics */
+.weak-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:20px}
+.weak-card{background:var(--white);border:1.5px solid #f5c2c2;border-radius:var(--r);padding:16px;box-shadow:var(--sh)}
+.weak-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.weak-topic-name{font-size:14px;font-weight:700;color:var(--danger)}
+.weak-pct{font-size:20px;font-weight:700;color:var(--danger)}
+.weak-course{font-size:11px;color:var(--muted);margin-bottom:8px}
+.weak-bar-track{height:6px;background:#fad5d5;border-radius:3px;overflow:hidden;margin-bottom:10px}
+.weak-bar-fill{height:100%;background:var(--danger);border-radius:3px}
+.weak-tip{font-size:12px;color:#7a2020;background:#fff5f5;border-radius:4px;padding:8px 10px;line-height:1.5}
+.weak-tip strong{color:var(--danger)}
+
+/* Success state for analytics (no weak topics) */
+.no-weak{background:var(--success-bg);border:1px solid #b7dca0;border-radius:var(--r);padding:20px;text-align:center;display:flex;align-items:center;gap:12px}
+
+/* ── CHATBOT ── */
+.chat-page{height:calc(100vh - 58px - 48px);display:flex;gap:16px}
+.chat-sidebar{width:190px;flex-shrink:0;display:flex;flex-direction:column;gap:8px}
+.chat-course-card{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);padding:12px 14px;cursor:pointer;transition:all .15s}
+.chat-course-card:hover{border-color:var(--blue)}
+.chat-course-card.active{border-color:var(--blue);background:var(--blue-bg)}
+.chat-course-code{font-size:11px;font-weight:700;color:var(--blue);margin-bottom:2px}
+.chat-course-name{font-size:12px;font-weight:500;color:var(--text)}
+.online-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;color:var(--success);margin-top:4px}
+.online-dot{width:6px;height:6px;background:var(--success);border-radius:50%}
+
+.chat-main{flex:1;display:flex;flex-direction:column;background:var(--white);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;box-shadow:var(--sh)}
+.chat-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.chat-header-left{display:flex;align-items:center;gap:10px}
+.chat-ai-ic{width:36px;height:36px;background:var(--navy);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;flex-shrink:0}
+.chat-course-title{font-size:14px;font-weight:700;color:var(--navy)}
+.chat-online{font-size:11px;color:var(--success);display:flex;align-items:center;gap:4px}
+
+.chat-disclaimer{background:#fffbf0;border-bottom:1px solid #f0e0a0;padding:9px 16px;font-size:11px;color:#7a6020;display:flex;align-items:center;gap:6px;flex-shrink:0}
+
+.chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg-row{display:flex;gap:8px;max-width:75%;animation:fadeIn .2s ease}
+.msg-row.user{align-self:flex-end;flex-direction:row-reverse}
+.msg-row.ai{align-self:flex-start}
+.msg-av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:2px}
+.msg-av.ai-av{background:var(--navy);color:#fff}
+.msg-av.user-av{background:var(--amber-text);color:#fff}
+.bubble{padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.6}
+.bubble.user{background:var(--navy);color:#fff;border-bottom-right-radius:4px}
+.bubble.ai{background:var(--white);border:1px solid var(--border);color:var(--text);border-bottom-left-radius:4px}
+.bubble.fallback{background:var(--danger-bg);border:1px solid #f5c2c2;color:var(--danger);font-style:italic}
+.source-tag{margin-top:6px;display:inline-flex;align-items:center;gap:4px;font-size:10px;background:#f0f4fa;color:var(--blue);border-radius:3px;padding:2px 7px;font-weight:500}
+.typing-bubble{padding:10px 16px;border-radius:12px;background:var(--white);border:1px solid var(--border);display:flex;gap:4px;align-items:center;border-bottom-left-radius:4px}
+.typing-dot{width:7px;height:7px;background:#94a3b8;border-radius:50%;animation:bounce .9s infinite}
+.typing-dot:nth-child(2){animation-delay:.2s}
+.typing-dot:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+.chat-chips{padding:10px 16px;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--border);flex-shrink:0}
+.chip{padding:5px 12px;background:var(--grey);border:1px solid var(--border);border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap}
+.chip:hover{background:var(--blue-bg);border-color:var(--blue);color:var(--blue)}
+
+.chat-input-row{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;flex-shrink:0}
+.chat-input{flex:1;padding:9px 14px;border:1.5px solid var(--border);border-radius:20px;font-family:'Inter',sans-serif;font-size:13px;outline:none;transition:border-color .15s;background:#fafbfc}
+.chat-input:focus{border-color:var(--blue);background:#fff}
+.send-btn{width:38px;height:38px;background:var(--navy);border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;flex-shrink:0;transition:background .15s}
+.send-btn:hover{background:var(--navy-d)}
+
+/* SVG chart */
+.chart-svg-wrap{width:100%;height:180px}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 18px;border-radius:6px;font-size:13px;font-weight:500;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.2);opacity:0;transition:opacity .3s;z-index:200;pointer-events:none}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ════ SIDEBAR ════ -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="logo-mark">NL</div>
+    <div><div class="brand-name">Novva LMS</div><div class="brand-role">Student</div></div>
+  </div>
+  <nav class="sb-nav">
+    <a class="nav-link active" data-p="dashboard"><i class="ti ti-layout-dashboard"></i>Dashboard</a>
+    <a class="nav-link" data-p="courses"><i class="ti ti-books"></i>My Courses</a>
+    <a class="nav-link" data-p="results"><i class="ti ti-report"></i>My Results</a>
+    <a class="nav-link" data-p="analytics"><i class="ti ti-chart-bar"></i>Analytics</a>
+    <a class="nav-link" data-p="chatbot"><i class="ti ti-robot"></i>AI Chatbot</a>
+  </nav>
+  <div class="sb-foot">
+    <a class="nav-link logout" href="Login Page.html"><i class="ti ti-logout"></i>Logout</a>
+  </div>
+</aside>
+
+<!-- ════ MAIN ════ -->
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title" id="pgTitle">Dashboard</div>
+    <div class="topbar-right">
+      <div><div class="topbar-name">Ahmed Hassan</div><div class="topbar-sub">Student · UCP</div></div>
+      <div class="topbar-avatar">AH</div>
+    </div>
+  </header>
+
+  <div class="content" id="mainContent">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="page active" id="pg-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--blue-bg)"><i class="ti ti-books" style="color:var(--blue)"></i></div>
+          <div><div class="stat-val">4</div><div class="stat-lbl">Enrolled Courses</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--success-bg)"><i class="ti ti-checkbox" style="color:var(--success)"></i></div>
+          <div><div class="stat-val">8</div><div class="stat-lbl">Quizzes Attempted</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#e8f0fb"><i class="ti ti-chart-line" style="color:var(--navy)"></i></div>
+          <div><div class="stat-val">73%</div><div class="stat-lbl">Average Score</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--danger-bg)"><i class="ti ti-alert-triangle" style="color:var(--danger)"></i></div>
+          <div><div class="stat-val">3</div><div class="stat-lbl">Weak Topics</div></div>
+        </div>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <div class="card-title">Active Quizzes <span style="font-size:11px;font-weight:600;color:var(--danger);background:var(--danger-bg);padding:2px 8px;border-radius:10px">3 due soon</span></div>
+          <div class="quiz-list" id="active-quizzes"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Recent Results <button class="btn btn-sm btn-sec" data-p="results">View All</button></div>
+          <div class="tbl-wrap"><table id="recent-results-tbl"></table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ MY COURSES ══ -->
+    <div class="page" id="pg-courses">
+      <div class="courses-grid" id="courses-grid"></div>
+    </div>
+
+    <!-- ══ MY RESULTS ══ -->
+    <div class="page" id="pg-results">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <label style="font-size:13px;font-weight:500;white-space:nowrap">Filter by Course:</label>
+        <select id="res-filter" onchange="renderResultsPage()" style="padding:8px 12px;border:1.5px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:13px;background:#fff;outline:none;cursor:pointer">
+          <option value="">All Courses</option>
+          <option>CS-301</option><option>SE-401</option><option>DS-201</option><option>AI-501</option>
+        </select>
+      </div>
+      <div class="card"><div class="tbl-wrap"><table id="results-full-tbl"></table></div></div>
+    </div>
+
+    <!-- ══ ANALYTICS ══ -->
+    <div class="page" id="pg-analytics">
+      <div class="filter-tabs" id="analytics-filters">
+        <div class="filter-tab active" data-course="all">All Courses</div>
+        <div class="filter-tab" data-course="CS-301">CS-301</div>
+        <div class="filter-tab" data-course="SE-401">SE-401</div>
+        <div class="filter-tab" data-course="DS-201">DS-201</div>
+        <div class="filter-tab" data-course="AI-501">AI-501</div>
+      </div>
+      <div class="g2 mb16">
+        <div class="card">
+          <div class="card-title">Topic-wise Performance
+            <span style="display:flex;gap:8px;font-size:11px;font-weight:500">
+              <span style="color:var(--success)">● ≥70%</span>
+              <span style="color:#f39c12">● 50–69%</span>
+              <span style="color:var(--danger)">● &lt;50%</span>
+            </span>
+          </div>
+          <div id="topic-bars"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Score Trend <span id="trend-label" style="font-size:11px;color:var(--muted)">All Courses</span></div>
+          <div class="chart-svg-wrap" id="trend-chart"></div>
+          <div id="chart-legend" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:11px"></div>
+        </div>
+      </div>
+      <div id="weak-section"></div>
+    </div>
+
+    <!-- ══ AI CHATBOT ══ -->
+    <div class="page" id="pg-chatbot">
+      <div class="chat-page">
+        <div class="chat-sidebar" id="chat-course-list"></div>
+        <div class="chat-main">
+          <div class="chat-header">
+            <div class="chat-header-left">
+              <div class="chat-ai-ic"><i class="ti ti-robot"></i></div>
+              <div>
+                <div class="chat-course-title" id="chat-title">CS-301 AI Assistant</div>
+                <div class="chat-online"><div class="online-dot"></div>Online · RAG-powered</div>
+              </div>
+            </div>
+            <button class="btn btn-sm btn-ghost" onclick="clearChat()"><i class="ti ti-refresh"></i>New Chat</button>
+          </div>
+          <div class="chat-disclaimer">
+            <i class="ti ti-info-circle"></i>
+            Answers are strictly based on uploaded course materials for your selected course.
+          </div>
+          <div class="chat-messages" id="chat-messages"></div>
+          <div class="chat-chips" id="chat-chips"></div>
+          <div class="chat-input-row">
+            <input class="chat-input" id="chat-input" placeholder="Ask anything about your course material…" onkeydown="if(event.key==='Enter')sendMessage()">
+            <button class="send-btn" onclick="sendMessage()"><i class="ti ti-send"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──
+const courses = [
+  {id:1,code:'CS-301',name:'Data Structures',teacher:'Dr. Sara Khan',progress:72,quizzes:4,color:'#2E75B6'},
+  {id:2,code:'SE-401',name:'Software Engineering',teacher:'Dr. Farrukh Iqbal',progress:89,quizzes:3,color:'#1E8449'},
+  {id:3,code:'DS-201',name:'Data Science',teacher:'Dr. Sara Khan',progress:62,quizzes:3,color:'#f39c12'},
+  {id:4,code:'AI-501',name:'Artificial Intelligence',teacher:'Dr. Nadia Qureshi',progress:78,quizzes:2,color:'#8e44ad'},
+];
+
+const activeQuizzes = [
+  {course:'CS-301',name:'Quiz 3: Stacks & Queues',type:'MCQ',qs:12,due:'2024-03-25'},
+  {course:'AI-501',name:'Machine Learning Basics',type:'Mixed',qs:20,due:'2024-03-26'},
+  {course:'SE-401',name:'Agile Methodologies',type:'Subjective',qs:8,due:'2024-03-27'},
+];
+
+const allResults = [
+  {course:'CS-301',quiz:'Arrays Fundamentals',type:'MCQ',score:85,total:100,grade:'A',date:'2024-02-22',status:'Approved'},
+  {course:'SE-401',quiz:'SDLC Models',type:'MCQ',score:90,total:100,grade:'A+',date:'2024-02-25',status:'Approved'},
+  {course:'CS-301',quiz:'Linked Lists Deep Dive',type:'Mixed',score:72,total:100,grade:'B',date:'2024-03-01',status:'Approved'},
+  {course:'DS-201',quiz:'Python Basics Quiz',type:'MCQ',score:68,total:100,grade:'C+',date:'2024-03-05',status:'Approved'},
+  {course:'AI-501',quiz:'Intro to AI',type:'MCQ',score:78,total:100,grade:'B+',date:'2024-03-08',status:'Approved'},
+  {course:'CS-301',quiz:'Midterm Mock',type:'Subjective',score:70,total:100,grade:'B',date:'2024-03-12',status:'Approved'},
+  {course:'SE-401',quiz:'Design Patterns',type:'Mixed',score:88,total:100,grade:'A',date:'2024-03-15',status:'Approved'},
+  {course:'DS-201',quiz:'Data Wrangling',type:'Mixed',score:55,total:100,grade:'D',date:'2024-03-18',status:'Approved'},
+];
+
+const analyticsData = {
+  all:{
+    topics:[
+      {name:'Arrays & Searching',course:'CS-301',pct:85},{name:'Linked Lists',course:'CS-301',pct:72},
+      {name:'Stacks & Queues',course:'CS-301',pct:65},{name:'Trees & Graphs',course:'CS-301',pct:45},
+      {name:'SDLC Models',course:'SE-401',pct:90},{name:'Design Patterns',course:'SE-401',pct:88},
+      {name:'Agile Methods',course:'SE-401',pct:78},{name:'Python Basics',course:'DS-201',pct:68},
+      {name:'Data Wrangling',course:'DS-201',pct:55},{name:'Visualization',course:'DS-201',pct:48},
+      {name:'AI Fundamentals',course:'AI-501',pct:78},{name:'ML Basics',course:'AI-501',pct:62},
+    ],
+    trend:[
+      {label:'CS-301',scores:[85,72,70],color:'#2E75B6'},
+      {label:'SE-401',scores:[90,88],color:'#1E8449'},
+      {label:'DS-201',scores:[68,55],color:'#f39c12'},
+      {label:'AI-501',scores:[78],color:'#8e44ad'},
+    ]
+  },
+  'CS-301':{topics:[{name:'Arrays & Searching',pct:85},{name:'Linked Lists',pct:72},{name:'Stacks & Queues',pct:65},{name:'Trees & Graphs',pct:45}],trend:[{label:'CS-301',scores:[85,72,70],color:'#2E75B6'}]},
+  'SE-401':{topics:[{name:'SDLC Models',pct:90},{name:'Design Patterns',pct:88},{name:'Agile Methods',pct:78},{name:'UML Diagrams',pct:82}],trend:[{label:'SE-401',scores:[90,88],color:'#1E8449'}]},
+  'DS-201':{topics:[{name:'Python Basics',pct:68},{name:'Data Wrangling',pct:55},{name:'Visualization',pct:48}],trend:[{label:'DS-201',scores:[68,55],color:'#f39c12'}]},
+  'AI-501':{topics:[{name:'AI Fundamentals',pct:78},{name:'Search Algorithms',pct:65},{name:'ML Basics',pct:62}],trend:[{label:'AI-501',scores:[78,82],color:'#8e44ad'}]},
+};
+
+const weakTopicsAll = [
+  {name:'Trees & Graphs',course:'CS-301',pct:45,tip:'Revise BFS/DFS traversal from Lecture 4 – Trees. Practice on paper drawing trees with 6-8 nodes.'},
+  {name:'Data Wrangling',course:'DS-201',pct:55,tip:'Re-read Chapter 3 – Pandas Merge & GroupBy. Work through the Lab Manual exercises on join types.'},
+  {name:'Visualization',course:'DS-201',pct:48,tip:'Study Matplotlib and Seaborn examples in Chapter 4. Focus on choosing the right chart type for data.'},
+];
+
+const chatData = {
+  'CS-301':{
+    name:'Data Structures',
+    welcome:'Hello Ahmed! 👋 I am your AI assistant for **CS-301 Data Structures**. I can answer questions based on your uploaded lecture materials. What would you like to learn today?',
+    chips:['What is a linked list?','Explain binary search','Time complexity of Merge Sort'],
+    responses:{
+      'What is a linked list?':{text:'A **linked list** is a linear data structure where each element (called a node) stores data and a reference (pointer) to the next node. Unlike arrays, nodes are not stored in contiguous memory locations.\n\n**Types:** Singly Linked, Doubly Linked, Circular Linked List.\n\n**Time Complexity:** Insertion/Deletion O(1) at head, O(n) for search.',src:'Lecture 2 – Arrays and Linked Lists.pdf'},
+      'Explain binary search':{text:'**Binary Search** is an efficient algorithm for finding a target in a **sorted array**.\n\n**How it works:**\n1. Compare target with middle element\n2. If equal → found!\n3. If target < middle → search left half\n4. If target > middle → search right half\n\n**Time Complexity:** O(log n) | **Recurrence:** T(n) = T(n/2) + O(1)',src:'Lecture 1 – Introduction to Data Structures.pdf'},
+      'Time complexity of Merge Sort':{text:'**Merge Sort** has a time complexity of **O(n log n)** in all cases (best, average, worst).\n\n**How it works:** Divide → Sort → Merge\n- Divide array into halves: O(log n) levels\n- Merge step at each level: O(n)\n\n**Space Complexity:** O(n) — requires auxiliary array.',src:'Lecture 3 – Sorting Algorithms.pdf'},
+    }
+  },
+  'SE-401':{
+    name:'Software Engineering',
+    welcome:'Hello Ahmed! 👋 I am your AI assistant for **SE-401 Software Engineering**. Ask me anything from your lecture slides and materials!',
+    chips:['What is SDLC?','Explain Agile methodology','What are design patterns?'],
+    responses:{
+      'What is SDLC?':{text:'The **Software Development Life Cycle (SDLC)** is a structured process for planning, creating, testing, and deploying software systems.\n\n**Key phases:** Planning → Requirements → Design → Implementation → Testing → Deployment → Maintenance\n\n**Common models:** Waterfall, Agile, Spiral, RAD, V-Model.',src:'Lecture 1 – SDLC Overview.pdf'},
+      'Explain Agile methodology':{text:'**Agile** is an iterative software development methodology that emphasizes:\n- **Collaboration** between teams and stakeholders\n- **Flexibility** to change requirements\n- **Working software** over documentation\n- Delivery in short **sprints** (1–4 weeks)\n\n**Key ceremonies:** Sprint Planning, Daily Standup, Sprint Review, Retrospective.',src:'Lecture 4 – Agile and Scrum.pdf'},
+      'What are design patterns?':{text:'**Design Patterns** are reusable solutions to commonly occurring problems in software design.\n\n**3 Categories:**\n1. **Creational** (Singleton, Factory, Builder)\n2. **Structural** (Adapter, Decorator, Facade)\n3. **Behavioral** (Observer, Strategy, Command)',src:'Lecture 7 – Design Patterns.pdf'},
+    }
+  },
+  'DS-201':{
+    name:'Data Science',
+    welcome:'Hello Ahmed! 👋 I am your AI assistant for **DS-201 Data Science**. I can help you with Python, Pandas, NumPy, and more from your uploaded materials.',
+    chips:['What is a DataFrame?','How to handle missing values?','Explain data normalization'],
+    responses:{
+      'What is a DataFrame?':{text:'A **DataFrame** is a 2D labeled data structure in **Pandas**, similar to a spreadsheet or SQL table. It can hold data of different types in each column.\n\n```\npd.DataFrame(data, columns=[\'A\',\'B\'])\n```\n\n**Key features:** Row/column indexing, filtering, groupby, merge, and IO operations.',src:'Chapter 2 – Python for Data Analysis.pdf'},
+      'How to handle missing values?':{text:'Missing values (NaN) in Pandas can be handled using:\n\n- **dropna()** — remove rows/columns with NaN\n- **fillna(value)** — fill with mean/median/mode/constant\n- **interpolate()** — for time-series data\n\n**Best practice:** Always analyze the *pattern* of missingness before deciding.',src:'Lab Manual – Pandas & NumPy.docx'},
+      'Explain data normalization':{text:'**Data Normalization** scales features to a standard range to prevent any one feature from dominating the model.\n\n**Min-Max Scaling:** x\' = (x - min) / (max - min) → range [0,1]\n**Z-Score Standardization:** x\' = (x - μ) / σ → mean 0, std 1',src:'Chapter 3 – Data Preprocessing.pdf'},
+    }
+  },
+  'AI-501':{
+    name:'Artificial Intelligence',
+    welcome:'Hello Ahmed! 👋 I am your AI assistant for **AI-501 Artificial Intelligence**. Ask me anything about AI, ML, or related topics from your course!',
+    chips:['What is machine learning?','Explain neural networks','What is reinforcement learning?'],
+    responses:{
+      'What is machine learning?':{text:'**Machine Learning** is a subset of AI that enables systems to learn from data and improve performance without being explicitly programmed.\n\n**Types:**\n1. **Supervised Learning** — labeled data (classification, regression)\n2. **Unsupervised Learning** — pattern discovery (clustering)\n3. **Reinforcement Learning** — reward-based learning',src:'Lecture 2 – Introduction to ML.pdf'},
+      'Explain neural networks':{text:'**Neural Networks** are computing systems inspired by biological neurons.\n\n**Architecture:** Input Layer → Hidden Layers → Output Layer\n\nEach connection has a **weight** adjusted during training via **backpropagation** to minimize the loss function.\n\n**Activation functions:** ReLU, Sigmoid, Tanh',src:'Lecture 5 – Neural Networks.pdf'},
+      'What is reinforcement learning?':{text:'**Reinforcement Learning** is a type of ML where an **agent** learns by interacting with an **environment**.\n\n- Agent takes **actions** → receives **rewards/penalties**\n- Goal: maximize cumulative reward\n- Key concepts: State, Action, Reward, Policy, Q-value\n\n**Example:** Teaching a robot to walk, game-playing AI.',src:'Lecture 8 – Reinforcement Learning.pdf'},
+    }
+  }
+};
+
+let currentAnalyticsCourse = 'all';
+let currentChatCourse = 'CS-301';
+let isTyping = false;
+
+// ── NAV ──
+const titles={dashboard:'Dashboard',courses:'My Courses',results:'My Results',analytics:'Analytics',chatbot:'AI Chatbot'};
+function nav(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-link[data-p]').forEach(x=>x.classList.remove('active'));
+  document.getElementById('pg-'+p).classList.add('active');
+  const nl=document.querySelector('.nav-link[data-p="'+p+'"]');
+  if(nl)nl.classList.add('active');
+  document.getElementById('pgTitle').textContent=titles[p]||p;
+  const mc=document.getElementById('mainContent');
+  mc.style.padding=p==='chatbot'?'24px':'24px';
+  mc.style.overflow=p==='chatbot'?'hidden':'auto';
+  if(p==='analytics')renderAnalytics(currentAnalyticsCourse);
+  if(p==='chatbot')renderChatCourses();
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-p]');
+  if(el){e.preventDefault();nav(el.dataset.p);}
+});
+
+// ── DASHBOARD ──
+function renderActiveQuizzes(){
+  const typeBadge=t=>({MCQ:'<span class="badge b-mcq">MCQ</span>',Subjective:'<span class="badge b-subj">Subjective</span>',Mixed:'<span class="badge b-mixed">Mixed</span>'})[t]||t;
+  document.getElementById('active-quizzes').innerHTML=activeQuizzes.map(q=>`
+    <div class="quiz-item">
+      <div class="quiz-ic"><i class="ti ti-file-pencil"></i></div>
+      <div style="flex:1">
+        <div class="quiz-name">${q.name}</div>
+        <div class="quiz-meta"><span class="b-course">${q.course}</span> &nbsp; ${typeBadge(q.type)} &nbsp; ${q.qs} questions</div>
+        <div class="quiz-due"><i class="ti ti-clock" style="font-size:10px"></i> Due ${q.due}</div>
+      </div>
+      <a href="Quiz Attempt.html" class="btn btn-primary btn-sm"><i class="ti ti-player-play"></i>Attempt Now</a>
+    </div>`).join('');
+}
+
+function renderRecentResults(){
+  const gradeColor=g=>g.includes('A')?'var(--success)':g==='F'?'var(--danger)':'var(--text)';
+  const typeBadge=t=>({MCQ:'<span class="badge b-mcq">MCQ</span>',Subjective:'<span class="badge b-subj">Subjective</span>',Mixed:'<span class="badge b-mixed">Mixed</span>'})[t]||t;
+  document.getElementById('recent-results-tbl').innerHTML='<thead><tr><th>Course</th><th>Quiz</th><th>Score</th><th>Grade</th></tr></thead><tbody>'+
+  allResults.slice(0,5).map(r=>`<tr>
+    <td><span class="b-course">${r.course}</span></td>
+    <td style="font-size:12px">${r.quiz}</td>
+    <td><strong>${r.score}</strong><span style="color:var(--muted)">/100</span></td>
+    <td><strong style="color:${gradeColor(r.grade)}">${r.grade}</strong></td>
+  </tr>`).join('')+'</tbody>';
+}
+
+// ── MY COURSES ──
+function renderCourseGrid(){
+  const colors=['#2E75B6','#1E8449','#f39c12','#8e44ad'];
+  document.getElementById('courses-grid').innerHTML=courses.map((c,i)=>`
+    <div class="course-card">
+      <div class="cc-bar" style="background:${c.color}"></div>
+      <div class="cc-body">
+        <div class="cc-code">${c.code}</div>
+        <div class="cc-name">${c.name}</div>
+        <div class="cc-teacher"><i class="ti ti-user" style="font-size:11px"></i> ${c.teacher}</div>
+        <div class="cc-progress">
+          <div class="cc-progress-lbl"><span>Course Progress</span><span style="font-weight:600;color:var(--text)">${c.progress}%</span></div>
+          <div class="cc-track"><div class="cc-fill" style="width:${c.progress}%;background:${c.color}"></div></div>
+        </div>
+        <div class="cc-actions">
+          <button class="btn btn-sm btn-primary"><i class="ti ti-file-description"></i>Materials</button>
+          <button class="btn btn-sm btn-sec" onclick="nav('chatbot');setTimeout(()=>switchChatCourse('${c.code}'),200)"><i class="ti ti-robot"></i>AI Chat</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ── RESULTS ──
+function renderResultsPage(){
+  const filter=document.getElementById('res-filter').value;
+  const data=filter?allResults.filter(r=>r.course===filter):allResults;
+  const typeBadge=t=>({MCQ:'<span class="badge b-mcq">MCQ</span>',Subjective:'<span class="badge b-subj">Subjective</span>',Mixed:'<span class="badge b-mixed">Mixed</span>'})[t]||t;
+  const gradeColor=g=>g.includes('A')?'var(--success)':g==='F'?'var(--danger)':'var(--text)';
+  document.getElementById('results-full-tbl').innerHTML='<thead><tr><th>Course</th><th>Quiz</th><th>Type</th><th>Score</th><th>Grade</th><th>Percentage</th><th>Date</th><th>Status</th></tr></thead><tbody>'+
+  data.map(r=>`<tr>
+    <td><span class="b-course">${r.course}</span></td>
+    <td><strong>${r.quiz}</strong></td>
+    <td>${typeBadge(r.type)}</td>
+    <td><strong>${r.score}</strong>/${r.total}</td>
+    <td><strong style="color:${gradeColor(r.grade)}">${r.grade}</strong></td>
+    <td>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="flex:1;height:6px;background:#e9ecef;border-radius:3px;overflow:hidden;min-width:50px"><div style="height:100%;width:${r.score}%;background:${r.score>=70?'var(--success)':r.score>=50?'#f39c12':'var(--danger)'};border-radius:3px"></div></div>
+        <span style="font-size:11px;color:var(--muted)">${r.score}%</span>
+      </div>
+    </td>
+    <td style="color:var(--muted)">${r.date}</td>
+    <td><span class="badge b-approved">Approved</span></td>
+  </tr>`).join('')+'</tbody>';
+}
+
+// ── ANALYTICS ──
+function renderAnalytics(courseKey){
+  const data=analyticsData[courseKey]||analyticsData['all'];
+  // Bar chart
+  document.getElementById('topic-bars').innerHTML=data.topics.map(t=>{
+    const cls=t.pct>=70?'bar-green':t.pct>=50?'bar-amber':'bar-red';
+    return`<div class="bar-row">
+      <div class="bar-meta"><span class="btopic">${t.name}${t.course&&courseKey==='all'?` <span style="font-size:10px;color:var(--muted)">(${t.course})</span>`:''}</span><span style="font-weight:700;color:${t.pct>=70?'var(--success)':t.pct>=50?'#f39c12':'var(--danger)'}">${t.pct}%</span></div>
+      <div class="bar-track"><div class="bar-fill ${cls}" style="width:${t.pct}%"></div></div>
+    </div>`;
+  }).join('');
+
+  // Line chart
+  renderTrendChart(data.trend);
+
+  // Legend
+  document.getElementById('chart-legend').innerHTML=data.trend.map(d=>`<span style="display:flex;align-items:center;gap:4px;color:var(--muted)"><span style="width:16px;height:3px;background:${d.color};border-radius:2px;display:inline-block"></span>${d.label}</span>`).join('');
+  document.getElementById('trend-label').textContent=courseKey==='all'?'All Courses':courseKey;
+
+  // Weak topics
+  const weaks=courseKey==='all'?weakTopicsAll:weakTopicsAll.filter(w=>w.course===courseKey);
+  let weakHTML='<div style="font-size:14px;font-weight:700;color:var(--navy);margin-bottom:12px">Weak Topics</div>';
+  if(!weaks.length){
+    weakHTML+=`<div class="no-weak"><i class="ti ti-trophy" style="font-size:32px;color:var(--success)"></i><div><div style="font-size:14px;font-weight:700;color:var(--success)">No weak topics!</div><div style="font-size:12px;color:#3d6b30;margin-top:3px">Great performance in ${courseKey}. Keep it up!</div></div></div>`;
+  } else {
+    weakHTML+=`<div class="weak-grid">${weaks.map(w=>`<div class="weak-card"><div class="weak-card-top"><div><div class="weak-topic-name">${w.name}</div><div class="weak-course">${w.course}</div></div><div class="weak-pct">${w.pct}%</div></div><div class="weak-bar-track"><div class="weak-bar-fill" style="width:${w.pct}%"></div></div><div class="weak-tip"><strong>💡 Study Tip:</strong> ${w.tip}</div></div>`).join('')}</div>`;
+  }
+  document.getElementById('weak-section').innerHTML=weakHTML;
+}
+
+function renderTrendChart(datasets){
+  const W=560,H=160,PL=38,PR=20,PT=15,PB=30;
+  const cW=W-PL-PR,cH=H-PT-PB;
+  const maxPts=Math.max(...datasets.map(d=>d.scores.length),2);
+  const xOf=(i,n)=>PL+(n<=1?cW/2:i/(n<=1?1:n-1)*cW);
+  const yOf=s=>PT+cH-(s/100)*cH;
+  let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%">`;
+  // gridlines
+  [0,25,50,75,100].forEach(v=>{
+    const y=yOf(v);
+    svg+=`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="#e9ecef" stroke-width="1"/>`;
+    svg+=`<text x="${PL-5}" y="${y+4}" text-anchor="end" font-size="10" fill="#94a3b8">${v}</text>`;
+  });
+  datasets.forEach(d=>{
+    const n=d.scores.length;
+    const pts=d.scores.map((s,i)=>`${xOf(i,n)},${yOf(s)}`).join(' ');
+    svg+=`<polyline points="${pts}" fill="none" stroke="${d.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    d.scores.forEach((s,i)=>{
+      svg+=`<circle cx="${xOf(i,n)}" cy="${yOf(s)}" r="4.5" fill="${d.color}" stroke="white" stroke-width="2"/>`;
+      svg+=`<text x="${xOf(i,n)}" y="${yOf(s)-10}" text-anchor="middle" font-size="10" fill="${d.color}" font-weight="600">${s}</text>`;
+    });
+  });
+  svg+='</svg>';
+  document.getElementById('trend-chart').innerHTML=svg;
+}
+
+document.querySelectorAll('[data-course]').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('[data-course]').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    currentAnalyticsCourse=tab.dataset.course;
+    renderAnalytics(currentAnalyticsCourse);
+  });
+});
+
+// ── CHATBOT ──
+function renderChatCourses(){
+  document.getElementById('chat-course-list').innerHTML=courses.map(c=>`
+    <div class="chat-course-card ${currentChatCourse===c.code?'active':''}" onclick="switchChatCourse('${c.code}')">
+      <div class="chat-course-code">${c.code}</div>
+      <div class="chat-course-name">${c.name}</div>
+      ${currentChatCourse===c.code?'<div class="online-badge"><div class="online-dot"></div>Active</div>':''}
+    </div>`).join('');
+}
+
+function switchChatCourse(code){
+  currentChatCourse=code;
+  renderChatCourses();
+  document.getElementById('chat-title').textContent=`${code} AI Assistant`;
+  clearChat();
+}
+
+function clearChat(){
+  const d=chatData[currentChatCourse];
+  document.getElementById('chat-messages').innerHTML='';
+  appendAIMessage(d.welcome.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>'));
+  // chips
+  document.getElementById('chat-chips').innerHTML=d.chips.map(c=>`<div class="chip" onclick="sendChip('${c.replace(/'/g,"\\'")}')"><i class="ti ti-message-question" style="font-size:12px"></i> ${c}</div>`).join('');
+}
+
+function appendAIMessage(html,src=''){
+  const msgs=document.getElementById('chat-messages');
+  const row=document.createElement('div');
+  row.className='msg-row ai';
+  row.innerHTML=`<div class="msg-av ai-av"><i class="ti ti-robot" style="font-size:13px"></i></div><div><div class="bubble ai">${html.replace(/\n/g,'<br>')}</div>${src?`<div class="source-tag"><i class="ti ti-file-description" style="font-size:9px"></i>${src}</div>`:''}</div>`;
+  msgs.appendChild(row);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function appendUserMessage(text){
+  const msgs=document.getElementById('chat-messages');
+  const row=document.createElement('div');
+  row.className='msg-row user';
+  row.innerHTML=`<div class="msg-av user-av">AH</div><div class="bubble user">${text}</div>`;
+  msgs.appendChild(row);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function showTyping(){
+  const msgs=document.getElementById('chat-messages');
+  const row=document.createElement('div');
+  row.className='msg-row ai';row.id='typing-indicator';
+  row.innerHTML=`<div class="msg-av ai-av"><i class="ti ti-robot" style="font-size:13px"></i></div><div class="typing-bubble"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  msgs.appendChild(row);msgs.scrollTop=msgs.scrollHeight;
+}
+
+function removeTyping(){document.getElementById('typing-indicator')?.remove();}
+
+const offTopicPhrases=['elon','world cup','weather','cricket','football','movie','song','recipe','joke','price','stock'];
+function isOffTopic(q){return offTopicPhrases.some(p=>q.toLowerCase().includes(p));}
+
+function sendChip(q){
+  document.getElementById('chat-input').value=q;
+  sendMessage();
+}
+
+function sendMessage(){
+  if(isTyping)return;
+  const inp=document.getElementById('chat-input');
+  const q=inp.value.trim();
+  if(!q)return;
+  inp.value='';
+  appendUserMessage(q);
+  isTyping=true;
+  showTyping();
+  setTimeout(()=>{
+    removeTyping();
+    isTyping=false;
+    const d=chatData[currentChatCourse];
+    if(isOffTopic(q)){
+      const msgs=document.getElementById('chat-messages');
+      const row=document.createElement('div');
+      row.className='msg-row ai';
+      row.innerHTML=`<div class="msg-av ai-av"><i class="ti ti-robot" style="font-size:13px"></i></div><div class="bubble fallback"><i class="ti ti-ban" style="font-size:12px"></i> I can only answer questions related to your <strong>${currentChatCourse}</strong> course materials. Please ask about topics from your uploaded lectures.</div>`;
+      msgs.appendChild(row);msgs.scrollTop=msgs.scrollHeight;
+    } else {
+      const resp=d.responses[q];
+      if(resp){
+        appendAIMessage(resp.text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>'),resp.src);
+      } else {
+        appendAIMessage(`Based on your <strong>${currentChatCourse}</strong> course materials, I found relevant content about your question. For detailed information, please review the uploaded lecture files in your Materials section.<br><br>Would you like me to look up a specific topic?`,'Course Materials');
+      }
+    }
+  },1400);
+}
+
+// ── INIT ──
+renderActiveQuizzes();
+renderRecentResults();
+renderCourseGrid();
+renderResultsPage();
+renderAnalytics('all');
+clearChat();
+
+let toastT;
+function toast2(msg,err=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.background=err?'var(--danger)':'var(--success)';
+  t.style.opacity='1';clearTimeout(toastT);
+  toastT=setTimeout(()=>{t.style.opacity='0';},2600);
+}
+</script>
+</body>
+</html>
