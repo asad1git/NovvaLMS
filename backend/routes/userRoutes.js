@@ -3,6 +3,8 @@ const asyncHandler = require("express-async-handler");
 const User = require("../models/User");
 const Program = require("../models/Program");
 const { createUser } = require("../controllers/authController");
+const { bulkCreateUsers } = require("../controllers/userBulkController");
+const { uploadCSV } = require("../middleware/uploadMiddleware");
 const { protect } = require("../middleware/authMiddleware");
 const { authorize } = require("../middleware/rbacMiddleware");
 
@@ -12,6 +14,9 @@ router.use(protect);
 
 // US-01 — Admin creates a user account.
 router.post("/", authorize("admin"), createUser);
+
+// Admin bulk-creates accounts from a CSV (name, email, role, program?).
+router.post("/bulk", authorize("admin"), uploadCSV.single("file"), bulkCreateUsers);
 
 // GET /api/users?role=student — list users, optionally filtered by role.
 // Also open to a Registrar: they need this to populate the teacher picker

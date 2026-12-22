@@ -5,6 +5,7 @@ import { listUsers, createUser, updateUser } from "../api/users";
 import { listDepartments } from "../api/departments";
 import { listPrograms } from "../api/programs";
 import { Card, Button, Badge, EmptyState, LoadingState, SearchInput } from "../components/ui";
+import BulkUserImport from "../components/BulkUserImport";
 
 const ROLE_BADGE_VARIANT = {
   admin: "gray",
@@ -205,6 +206,10 @@ export default function AdminUsers() {
           A temporary password is generated automatically and emailed to the user.
         </p>
       </Card>
+
+      {/* Reload the list in place (no setLoading) so this card, and its
+          import summary, stay mounted instead of swapping to LoadingState. */}
+      <BulkUserImport onImported={() => listUsers(roleFilter).then(setUsers).catch(() => {})} />
 
       <Card>
         <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">

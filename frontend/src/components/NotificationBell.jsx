@@ -41,8 +41,15 @@ export default function NotificationBell() {
     function handleClickOutside(e) {
       if (panelRef.current && !panelRef.current.contains(e.target)) setOpen(false);
     }
+    function handleKeyDown(e) {
+      if (e.key === "Escape") setOpen(false);
+    }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   async function handleOpen() {
@@ -73,12 +80,16 @@ export default function NotificationBell() {
   return (
     <div className="relative" ref={panelRef}>
       <button
+        type="button"
         onClick={handleOpen}
-        className="relative w-7 h-7 flex items-center justify-center rounded-full hover:bg-bg-page transition-colors duration-150 active:scale-95"
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        aria-haspopup="true"
+        aria-expanded={open}
+        className="relative w-7 h-7 flex items-center justify-center rounded-full hover:bg-bg-page transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-light focus-visible:ring-offset-1"
       >
-        <IconBell size={19} stroke={1.9} />
+        <IconBell size={19} stroke={1.9} aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 bg-badge-red-text text-white text-[9px] font-medium rounded-full min-w-[15px] h-[15px] flex items-center justify-center px-0.5 shadow-sm">
+          <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 bg-badge-red-text text-white text-[9px] font-medium rounded-full min-w-[15px] h-[15px] flex items-center justify-center px-0.5 shadow-sm">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -92,7 +103,11 @@ export default function NotificationBell() {
           <div className="flex items-center justify-between px-3 py-2 border-b border-line">
             <span className="text-xs font-medium text-text-main">Notifications</span>
             {unreadCount > 0 && (
-              <button onClick={handleMarkAllRead} className="text-[10px] text-navy-light hover:underline">
+              <button
+                type="button"
+                onClick={handleMarkAllRead}
+                className="text-[10px] text-navy-light hover:underline rounded-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-light"
+              >
                 Mark all as read
               </button>
             )}
@@ -105,10 +120,12 @@ export default function NotificationBell() {
           ) : (
             <div className="divide-y divide-line">
               {notifications.map((n) => (
-                <div
+                <button
+                  type="button"
                   key={n._id}
                   onClick={() => handleNotificationClick(n)}
-                  className={`px-3 py-2 cursor-pointer transition-colors duration-150 hover:bg-bg-page ${n.read ? "" : "bg-badge-blue-bg/40"}`}
+                  aria-label={n.read ? undefined : `Unread: ${n.title}. Mark as read`}
+                  className={`block w-full text-left px-3 py-2 cursor-pointer transition-colors duration-150 hover:bg-bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-light ${n.read ? "" : "bg-badge-blue-bg/40"}`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-xs font-medium text-text-main">{n.title}</p>
@@ -116,7 +133,7 @@ export default function NotificationBell() {
                   </div>
                   <p className="text-[11px] text-text-muted mt-0.5">{n.message}</p>
                   <p className="text-[10px] text-text-muted mt-1">{timeAgo(n.createdAt)}</p>
-                </div>
+                </button>
               ))}
             </div>
           )}
