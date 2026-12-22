@@ -1712,6 +1712,45 @@ confirmed a genuinely coincidental substring match works correctly and case-inse
 User" as substrings — real proof the filter is doing plain substring matching, not name-tokenizing
 or something fancier), and confirmed zero console errors throughout.
 
+
+**Security hardening, post-backlog: rate limiting, helmet, forced first-login password change.**
+`middleware/rateLimitMiddleware.js` (`express-rate-limit`) adds three limiters, all returning the
+standard `{ success: false, message }` with a 429. `loginLimiter` (`POST /api/auth/login`) and
+`authLimiter` (forgot/reset password) are per-IP, 10 per 15 min by default
+(`AUTH_RATE_LIMIT_MAX` / `AUTH_RATE_LIMIT_WINDOW_MS`). Login counts only *failed* attempts
+(`skipSuccessfulRequests`), because a whole campus lab can share one NAT'd IP and successful logins
+must never lock the next student out. Forgot/reset count every request, since forgot-password always
+answers 200 and would otherwise never trip. `aiLimiter` sits after `protect` on the three AI-cost
+routes (student chat send, parent chat send, AI quiz generation) and is keyed **per user**, 20/min by
+default (`AI_RATE_LIMIT_MAX` / `AI_RATE_LIMIT_WINDOW_MS`), so one account can't burn the whole Gemini
+quota. All limiters skip under `NODE_ENV=test` unless `RATE_LIMIT_IN_TESTS=true`; `skip` is evaluated
+per request, so a test can toggle it. `RATE_LIMIT_DISABLED=true` turns them off anywhere.
+`TRUST_PROXY` (opt-in, set to `1` in `render.yaml`) makes `req.ip` the real client behind Render's
+proxy. It is never on by default, because trusting `X-Forwarded-For` with no proxy in front would let
+a client spoof its IP. `helmet` adds the standard security headers in `server.js`. One deliberate
+override: `Cross-Origin-Resource-Policy: cross-origin`, since the SPA always calls the API
+cross-origin and the authenticated blob downloads (materials, challan/slip PDFs) must keep working.
+CORS still decides who may read anything. Frontend: `api/axios.js` never treats a 429 as a logout
+(only 401 does) and guarantees a readable `message`. The two streaming chat clients (`api/chat.js`,
+`api/parentChat.js`) route any non-OK response, including a 429, through the existing `onError`
+path, so the message lands in the chat's usual error banner.
+
+`User.mustChangePassword` (default `false`) is set `true` for every admin-provisioned account. The
+temp-password + flag + credential-email logic now lives in the shared `utils/provisionAccount.js`
+(`provisionUser`, `sendCredentialEmail`), which `createUser` uses and any other admin creation path
+(e.g. a bulk/CSV user import) should use too. The flag is cleared by `PUT /api/auth/me/password`
+(which now also rejects a new password equal to the current one, so a forced change can't be a
+no-op) and by a completed reset. It is returned from login and `GET /api/auth/me`.
+`AuthContext` keeps the flag (in `localStorage` as `novva_must_change_password`), and
+`ProtectedRoute` redirects to the new `/set-password` page (`SetPassword.jsx`, same layout as
+Login/ResetPassword) until it is done, so no dashboard is reachable before then. This gate is
+frontend-only: the backend does not refuse other API calls from a flagged account. `seedDemo.js`
+accounts are explicitly `mustChangePassword: false`. Verified via
+`tests/integration/security.test.js`: 429s on login, forgot-password, and the AI route (per-user
+isolation confirmed), helmet and CORS headers, and the flag's full lifecycle using a real
+admin-created account's emailed temp password. The full suite and `vite build` pass. `npm audit`
+shows no new advisories (the pre-existing mammoth/minimatch/mongodb/semver findings are unchanged).
+
 ---
 
 ## Sprint Plan (2 weeks each)

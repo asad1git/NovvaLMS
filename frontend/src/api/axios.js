@@ -22,8 +22,17 @@ api.interceptors.response.use(
       localStorage.removeItem("novva_token");
       localStorage.removeItem("novva_role");
       localStorage.removeItem("novva_name");
+      localStorage.removeItem("novva_must_change_password");
       if (window.location.pathname !== "/login") {
         window.location.href = "/login";
+      }
+    } else if (error.response?.status === 429) {
+      // Rate limited — NOT a session problem, so never log out. Make sure
+      // every caller's usual `err.response.data.message` shows something
+      // readable even if the body wasn't our standard JSON.
+      const data = error.response.data;
+      if (!data || typeof data !== "object" || !data.message) {
+        error.response.data = { success: false, message: "Too many requests. Please wait a moment and try again." };
       }
     }
     return Promise.reject(error);

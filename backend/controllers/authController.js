@@ -5,6 +5,7 @@ const Department = require("../models/Department");
 const Program = require("../models/Program");
 const generateToken = require("../utils/generateToken");
 const sendEmail = require("../utils/sendEmail");
+const { provisionUser, sendCredentialEmail } = require("../utils/provisionAccount");
 
 const VALID_ROLES = ["admin", "teacher", "student", "parent", "registrar", "hod", "advisor"];
 
@@ -49,6 +50,7 @@ const login = asyncHandler(async (req, res) => {
       token,
       role: user.role,
       name: user.name,
+      mustChangePassword: Boolean(user.mustChangePassword),
     },
   });
 });
@@ -68,6 +70,7 @@ const getMe = asyncHandler(async (req, res) => {
       role: req.user.role,
       isActive: req.user.isActive,
       department: req.user.department,
+      mustChangePassword: Boolean(req.user.mustChangePassword),
     },
   });
 });
@@ -123,29 +126,17 @@ const createUser = asyncHandler(async (req, res) => {
     }
   }
 
-  const tempPassword = crypto.randomBytes(6).toString("base64url"); // e.g. "Xk9pQr2b"
-
-  const user = new User({
+  // Temp password + mustChangePassword: true + credential email all live in
+  // utils/provisionAccount.js, shared with any other admin creation path.
+  const { user, tempPassword } = await provisionUser({
     name,
-    email: email.toLowerCase(),
+    email,
     role,
     department: department?._id || null,
     program: program?._id || null,
   });
-  await user.setPassword(tempPassword);
-  await user.save();
 
-  await sendEmail({
-    to: user.email,
-    subject: "Your Novva LMS account has been created",
-    html: `
-      <p>Hello ${user.name},</p>
-      <p>An account has been created for you on Novva LMS as a <b>${user.role}</b>.</p>
-      <p><b>Email:</b> ${user.email}<br/>
-         <b>Temporary Password:</b> ${tempPassword}</p>
-      <p>Please log in and you will be prompted to change this password.</p>
-    `,
-  });
+  await sendCredentialEmail(user, tempPassword);
 
   res.status(201).json({
     success: true,
@@ -155,6 +146,7 @@ const createUser = asyncHandler(async (req, res) => {
       email: user.email,
       role: user.role,
       isActive: user.isActive,
+      mustChangePassword: user.mustChangePassword,
       createdAt: user.createdAt,
     },
   });
@@ -204,6 +196,10 @@ const changePassword = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error("New password must be at least 8 characters");
   }
+  if (newPassword === currentPassword) {
+    res.status(400);
+    throw new Error("New password must be different from the current password");
+  }
 
   const user = await User.findById(req.user._id).select("+passwordHash");
   const isMatch = await user.comparePassword(currentPassword);
@@ -217,9 +213,10 @@ const changePassword = asyncHandler(async (req, res) => {
   }
 
   await user.setPassword(newPassword);
+  user.mustChangePassword = false;
   await user.save();
 
-  res.status(200).json({ success: true, data: { message: "Password updated" } });
+  res.status(200).json({ success: true, data: { message: "Password updated", mustChangePassword: false } });
 });
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -299,6 +296,9 @@ const resetPassword = asyncHandler(async (req, res) => {
   await user.setPassword(newPassword);
   user.passwordResetTokenHash = null;
   user.passwordResetExpires = null;
+  // Choosing a new password via a reset link satisfies the first-login
+  // requirement too — the temp password is no longer in use.
+  user.mustChangePassword = false;
   await user.save();
 
   res.status(200).json({ success: true, data: { message: "Password has been reset. You can now log in." } });

@@ -52,6 +52,15 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    // True for every account an admin provisions (it starts with an emailed
+    // temporary password). The frontend blocks the dashboards until the user
+    // sets their own password; cleared by PUT /api/auth/me/password or a
+    // completed reset. Default false so seeded/bootstrap accounts and older
+    // documents are unaffected.
+    mustChangePassword: {
+      type: Boolean,
+      default: false,
+    },
     // Forgot-password flow. Only the SHA-256 hash of the reset token is ever
     // stored (mirrors passwordHash's philosophy) — the raw token exists only
     // in the emailed link, so a DB read alone can never forge a reset.

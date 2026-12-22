@@ -186,7 +186,9 @@ async function main() {
 
   // ---------------- users
   const mk = async (name, email, role, extra = {}) => {
-    const u = new User({ name, email, role, ...extra });
+    // mustChangePassword: false — demo accounts share a known password and
+    // must log straight into their dashboards, never the forced-change screen.
+    const u = new User({ name, email, role, mustChangePassword: false, ...extra });
     await u.setPassword(DEMO_PASSWORD);
     return u.save();
   };
