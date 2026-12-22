@@ -15,13 +15,14 @@ export default function SearchInput({ value, onChange, placeholder = "Search…"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        aria-label={placeholder}
         className="w-full pl-8 pr-7 py-1.5 text-xs border border-line rounded-input bg-white transition-colors duration-150 focus:outline-none focus:border-navy-light focus:ring-1 focus:ring-navy-light/30"
       />
       {value && (
         <button
           type="button"
           onClick={() => onChange("")}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-navy transition-colors duration-150"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-input text-text-muted hover:text-navy transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-light"
           aria-label="Clear search"
         >
           <IconX size={13} />

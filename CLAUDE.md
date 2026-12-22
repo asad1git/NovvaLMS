@@ -1712,6 +1712,38 @@ confirmed a genuinely coincidental substring match works correctly and case-inse
 User" as substrings — real proof the filter is doing plain substring matching, not name-tokenizing
 or something fancier), and confirmed zero console errors throughout.
 
+**Bulk user creation from CSV, post-backlog.** `POST /api/users/bulk` (Admin only, multipart field
+`file`, reusing `uploadCSV`'s memory storage and the same `csv-parse/sync` call as
+`bulkEnrollFromCSV`) lives in its own `controllers/userBulkController.js` rather than growing
+`authController.js`. Columns: `name, email, role, program` — role is any of
+student/teacher/parent/advisor/registrar/hod; **`admin` is never importable** (a CSV is far easier to
+slip a row into than the single create form, so admin accounts stay one-at-a-time). `program` is an
+optional `Program.code`, students only. Every row is validated independently — missing fields, bad
+email, bad role, admin role, a repeat of an email earlier in the same file, an unknown program code,
+or an already-registered email each skip just that row with a reason, never the whole file. Each
+created account gets a random temporary password + credential email exactly like
+`createUser` (a failed email is logged, not fatal — the account already exists). Response:
+`{ created: <count>, createdUsers, skipped: [{row, email, reason}] }`, `row` being the 1-based
+spreadsheet line (header = 1). A `TODO(mustChangePassword)` marks where that flag should be set once
+the parallel branch adding it merges. Frontend: `components/BulkUserImport.jsx` ("Import from CSV"
+card on Manage Users, below Create User) — downloadable template, file picker, created/skipped badges
+and a skipped-rows table; it reloads the user list in place so its own summary isn't unmounted by
+the page's `LoadingState`. Covered by `tests/integration/bulkUsers.test.js`.
+
+**Keyboard accessibility pass on the shared shell, post-backlog.** `DashboardShell.jsx`'s sidebar nav
+items and Logout were clickable `<div>`s, unreachable by keyboard — now real `<button type="button">`s
+(`w-full text-left` keeps them pixel-identical), `aria-current="page"` on the active item, the nav
+labelled "Main navigation", and a `focus-visible`-only inset white ring (mouse clicks look exactly as
+before). The hamburger gained `aria-expanded`/`aria-controls`, and **Escape closes the mobile
+drawer**. `NotificationBell.jsx`: the bell has an `aria-label` including the unread count plus
+`aria-expanded`, Escape closes the panel, and each notification row is a `<button>` instead of a
+clickable `<div>`. Shared `ui/` sweep: `Tabs` got `role="tablist"`/`role="tab"`/`aria-selected` +
+focus ring, `IconButton` defaults `type="button"` and uses its `title` as `aria-label`, `SearchInput`'s
+input is labelled by its placeholder, and `CourseCard` becomes a focusable `role="button"` (Enter/Space)
+only when clickable with no `actions` — every current caller passes an action button that already opens
+the course, and wrapping those in a button role would hide them from screen readers. **Selector change
+for tooling:** sidebar nav items are now `aside nav > button`, not `aside nav > div`.
+
 ---
 
 ## Sprint Plan (2 weeks each)
