@@ -1783,6 +1783,35 @@ only when clickable with no `actions` — every current caller passes an action 
 the course, and wrapping those in a button role would hide them from screen readers. **Selector change
 for tooling:** sidebar nav items are now `aside nav > button`, not `aside nav > div`.
 
+**Teacher class analytics + gradebook export, post-backlog.** The class-level counterpart of US-11's
+per-student analytics. New `classAnalyticsController.js` (no new collections): `GET
+/api/courses/:id/analytics` and `GET /api/courses/:id/gradebook.csv`, both `authorize("admin",
+"teacher")` on the route plus `assertCourseManager` per offering (another teacher or any student
+gets 403). `loadOfferingData` loads the whole offering in a fixed ~10 queries (one per collection,
+`$in`-scoped to currently-enrolled students, never one per student), then everything is in-memory
+aggregation. Analytics returns a per-quiz summary (attempts, average/highest/lowest over fully
+graded attempts only, pending-grading count), per-question item analysis sorted hardest first (MCQ
+% correct + most commonly chosen wrong option; subjective average score over graded answers only),
+per-topic class averages, "students needing attention" (overall below 60%), and the class
+attendance average. The single-question resolution rule was factored out of
+`recomputeAttemptScore` into `utils/scoring.js#resolveQuestion` and reused here, so a pending
+subjective answer is excluded exactly the way scoring/student analytics already exclude it; a
+student's overall % uses the same rule as the Grades tab's computed draft
+(`computeOfferingPercentage`: settled attempts + graded submissions). The CSV has one row per
+enrolled student (name, email, each quiz and assignment score, attendance %, finalized Grade
+letter/%), UTF-8 with a BOM, CRLF, RFC 4180 quoting plus a formula-injection guard (a text cell
+starting with `= + - @` gets a leading apostrophe), filename `gradebook_<CODE>_<section>_<term>_<date>.csv`.
+Scores are numeric cells with the max in the column header ("Quiz: Midterm (out of 6)"), never a
+"4/6" string, which Excel silently turns into a date; anything not yet final reads "Pending review"
+/ "Not attempted" / "Not submitted" rather than a provisional number (HITL). Frontend: an
+"Analytics" tab in `TeacherCourses.jsx` (one line of wiring) rendering
+`components/TeacherCourseAnalytics.jsx` (stat cards, topic bars with the student page's
+70/50 color bands, students-needing-attention list, quiz summary and item analysis tables, and an
+"Export gradebook (CSV)" button via the authenticated blob-download pattern in
+`api/classAnalytics.js`). Covered by `tests/integration/classAnalytics.test.js`: a hand-computed
+fixture (including a pending subjective answer and a pending assignment being excluded), RBAC, and
+the CSV's bytes/headers/escaping.
+
 ---
 
 ## Sprint Plan (2 weeks each)

@@ -42,12 +42,13 @@ import {
 } from "../api/assignments";
 import { getOfferingGrades, finalizeGrade as apiFinalizeGrade } from "../api/courses";
 import { Card, Button, IconButton, Badge, EmptyState, LoadingState, CourseCard, Tabs, SearchInput } from "../components/ui";
+import TeacherCourseAnalytics from "../components/TeacherCourseAnalytics";
 
 const inputClass =
   "border-[1.5px] border-line rounded-input px-3 py-2 text-[13px] transition-colors duration-150 " +
   "focus:outline-none focus:border-navy-light";
 
-const TABS = ["Materials", "Assignments", "Quizzes", "Attendance", "Results", "Grades"];
+const TABS = ["Materials", "Assignments", "Quizzes", "Attendance", "Results", "Grades", "Analytics"];
 
 // Same "AI draft pre-fills, teacher's actual submit wins" resolution as
 // GradeApprovals.jsx's resolveField — kept local since this screen doesn't
@@ -1526,6 +1527,8 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
           )}
         </Card>
       )}
+
+      {activeTab === "Analytics" && <TeacherCourseAnalytics course={selectedCourse} />}
     </div>
   );
 }
