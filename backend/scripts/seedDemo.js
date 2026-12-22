@@ -39,6 +39,7 @@ const AdvisorLink = require("../models/AdvisorLink");
 const Notification = require("../models/Notification");
 const { recomputeAttemptScore } = require("../utils/scoring");
 const { percentageToGrade } = require("../utils/gradeScale");
+const { extractText, computeChunkEmbeddings } = require("../services/ragEngine");
 
 const DEMO_PASSWORD = "Novva@2026";
 const UPLOADS = path.join(__dirname, "..", "uploads");
@@ -474,6 +475,19 @@ async function main() {
     await Notification.create({ user: s._id, type: "fee_challan_issued", title: "Fee challan issued", message: "Your Fall 2026 fee challan has been issued.", read: false });
   }
   await Notification.create({ user: bilal._id, type: "assignment_graded", title: "Assignment graded", message: "Assignment 1 - Implement a Stack was graded: 8/10.", read: false });
+
+  // ---------------- embeddings (semantic search); skipped quietly if Gemini is unavailable
+  let embedded = 0;
+  for (const [Model, dir] of [[Material, DIRS.materials], [Assignment, DIRS.questions]]) {
+    for (const doc of await Model.find()) {
+      try {
+        const text = await extractText(path.join(dir, doc.fileUrl), doc.fileType);
+        const embeddings = await computeChunkEmbeddings(text);
+        if (embeddings.length) { await Model.updateOne({ _id: doc._id }, { embeddings }); embedded++; }
+      } catch (e) { /* keyword search still works without embeddings */ }
+    }
+  }
+  console.log(`Embeddings computed for ${embedded} lecture/assignment files.`);
 
   console.log("Demo data seeded. Password for every account:", DEMO_PASSWORD);
   for (const u of await User.find().sort({ role: 1, name: 1 })) console.log(`  ${u.role.padEnd(9)} ${u.email}  (${u.name})`);
