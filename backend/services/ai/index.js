@@ -24,6 +24,7 @@ const PROVIDER_LOADERS = {
   gemini: () => require("./geminiProvider"),
   openai: () => require("./openaiProvider"),
   nvidia: () => require("./nvidiaProvider"),
+  groq: () => require("./groqProvider"),
 };
 
 function getProviderChain() {
