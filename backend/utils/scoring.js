@@ -3,6 +3,26 @@ const Answer = require("../models/Answer");
 const QuizAttempt = require("../models/QuizAttempt");
 
 /**
+ * The one definition of how a single Question/Answer pair resolves — shared
+ * by recomputeAttemptScore below and the teacher-side class analytics
+ * (classAnalyticsController.js). `q` must have been loaded with
+ * `+correctOptionIndex`. MCQ is always resolved inline (1 point, correct or
+ * not); a subjective answer is only resolved once a Teacher has graded it
+ * (HITL) — until then it earns nothing and `resolved` is false, so callers
+ * can exclude it from any accuracy figure.
+ *
+ * Returns { resolved, earned, maxPoints }.
+ */
+function resolveQuestion(q, a) {
+  if (q.type === "subjective") {
+    if (a && a.gradeStatus === "graded") return { resolved: true, earned: a.score || 0, maxPoints: q.maxScore };
+    return { resolved: false, earned: 0, maxPoints: q.maxScore };
+  }
+  const correct = !!a && a.selectedOptionIndex === q.correctOptionIndex;
+  return { resolved: true, earned: correct ? 1 : 0, maxPoints: 1 };
+}
+
+/**
  * Recomputes an attempt's score/maxScore/gradingComplete from scratch by
  * comparing every Question against its Answer. MCQ questions are graded
  * inline (always resolved); a subjective question only contributes once its
@@ -24,19 +44,10 @@ async function recomputeAttemptScore(attemptId) {
   let gradingComplete = true;
 
   for (const q of questions) {
-    if (q.type === "subjective") {
-      maxScore += q.maxScore;
-      const a = answerByQuestion.get(String(q._id));
-      if (a && a.gradeStatus === "graded") {
-        score += a.score || 0;
-      } else {
-        gradingComplete = false;
-      }
-    } else {
-      maxScore += 1;
-      const a = answerByQuestion.get(String(q._id));
-      if (a && a.selectedOptionIndex === q.correctOptionIndex) score += 1;
-    }
+    const r = resolveQuestion(q, answerByQuestion.get(String(q._id)));
+    maxScore += r.maxPoints;
+    score += r.earned;
+    if (!r.resolved) gradingComplete = false;
   }
 
   attempt.score = score;
@@ -48,4 +59,4 @@ async function recomputeAttemptScore(attemptId) {
   return attempt;
 }
 
-module.exports = { recomputeAttemptScore };
+module.exports = { recomputeAttemptScore, resolveQuestion };

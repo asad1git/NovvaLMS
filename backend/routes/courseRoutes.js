@@ -16,6 +16,7 @@ const { getMessages, sendMessage } = require("../controllers/chatController");
 const { createSession, listSessions } = require("../controllers/attendanceController");
 const { createAssignment, getAssignmentsForCourse } = require("../controllers/assignmentController");
 const { getOfferingGrades, finalizeGrade } = require("../controllers/transcriptController");
+const { getClassAnalytics, exportGradebook } = require("../controllers/classAnalyticsController");
 
 const router = express.Router();
 
@@ -62,5 +63,10 @@ router.get("/:id/assignments", getAssignmentsForCourse);
 
 router.get("/:id/grades", authorize("admin", "teacher"), getOfferingGrades);
 router.put("/:id/grades/:studentId", authorize("admin", "teacher"), finalizeGrade);
+
+// Teacher-side class analytics + gradebook export (owning Teacher/Admin,
+// enforced again per-offering inside the controller via assertCourseManager).
+router.get("/:id/analytics", authorize("admin", "teacher"), getClassAnalytics);
+router.get("/:id/gradebook.csv", authorize("admin", "teacher"), exportGradebook);
 
 module.exports = router;
