@@ -4,6 +4,7 @@ const Term = require("../models/Term");
 const CourseOffering = require("../models/CourseOffering");
 const User = require("../models/User");
 const { findScheduleConflict, describeSlot } = require("../utils/scheduleConflict");
+const { isCurrentTerm } = require("../utils/termStatus");
 
 /**
  * Flattens a populated CourseOffering into the same shape the old, pre-split
@@ -16,15 +17,25 @@ const { findScheduleConflict, describeSlot } = require("../utils/scheduleConflic
  * attendance, chat — already expects). Only `AdminCourses.jsx`, which
  * manages the catalog/term/offering split directly, needs to know about
  * the underlying structure.
+ *
+ * `term` stays the plain term id (unchanged shape) even when the caller
+ * populated it; `termName` and `isCurrentTerm` are additive fields derived
+ * from the populated Term (null when the caller didn't populate it).
  */
+// Fields flattenOffering needs from a populated Term.
+const TERM_FIELDS = "name isActive startDate endDate";
+
 function flattenOffering(offering) {
+  const termDoc = offering.term && offering.term.name !== undefined ? offering.term : null;
   return {
     _id: offering._id,
     title: offering.course?.title,
     code: offering.course?.code,
     description: offering.course?.description,
     teacher: offering.teacher,
-    term: offering.term,
+    term: termDoc ? termDoc._id : offering.term,
+    termName: termDoc ? termDoc.name : null,
+    isCurrentTerm: isCurrentTerm(termDoc),
     sectionLabel: offering.sectionLabel,
     schedule: offering.schedule,
     capacity: offering.capacity,
@@ -104,9 +115,9 @@ const createOffering = asyncHandler(async (req, res) => {
     throw err;
   }
 
-  offering = await CourseOffering.findById(offering._id).populate("course", "title code description").populate("teacher", "name email");
+  offering = await CourseOffering.findById(offering._id).populate("course", "title code description").populate("teacher", "name email").populate("term", TERM_FIELDS);
 
   res.status(201).json({ success: true, data: flattenOffering(offering) });
 });
 
-module.exports = { createOffering, flattenOffering };
+module.exports = { createOffering, flattenOffering, TERM_FIELDS };

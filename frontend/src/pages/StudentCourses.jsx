@@ -9,8 +9,10 @@ import {
   submitAssignment as apiSubmitAssignment,
 } from "../api/assignments";
 import { Card, Button, Badge, EmptyState, LoadingState, CourseCard, Tabs, SearchInput } from "../components/ui";
+import TermGroupedCourseGrid from "../components/TermGroupedCourseGrid";
+import CourseAnnouncements from "../components/CourseAnnouncements";
 
-const TABS = ["Materials", "Assignments", "Quizzes"];
+const TABS = ["Materials", "Assignments", "Quizzes", "Announcements"];
 
 export default function StudentCourses() {
   const navigate = useNavigate();
@@ -92,13 +94,14 @@ export default function StudentCourses() {
             <EmptyState icon={<IconBooks size={32} className="text-text-muted" />} title="You are not enrolled in any courses yet." />
           </Card>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
-            {courses.map((c) => (
+          <TermGroupedCourseGrid
+            courses={courses}
+            renderCard={(c) => (
               <CourseCard
                 key={c._id}
                 code={c.code}
                 name={c.title}
-                subtitle={`Teacher: ${c.teacher?.name || "—"}`}
+                subtitle={`Teacher: ${c.teacher?.name || "—"}${c.termName ? ` · ${c.termName}` : ""}`}
                 onClick={() => openCourse(c)}
                 actions={
                   <Button
@@ -114,8 +117,8 @@ export default function StudentCourses() {
                   </Button>
                 }
               />
-            ))}
-          </div>
+            )}
+          />
         )}
       </div>
     );
@@ -251,6 +254,8 @@ export default function StudentCourses() {
           </div>
         </Card>
       )}
+
+      {activeTab === "Announcements" && <CourseAnnouncements courseId={selectedCourse._id} />}
 
       {activeTab === "Quizzes" && (
         <Card>

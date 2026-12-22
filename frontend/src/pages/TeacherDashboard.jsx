@@ -4,8 +4,9 @@ import TeacherCourses from "./TeacherCourses";
 import GradeApprovals from "./GradeApprovals";
 import TeacherOverview from "./TeacherOverview";
 import AccountSettings from "./AccountSettings";
+import Calendar from "./Calendar";
 
-const NAV_ITEMS = ["Dashboard", "My Courses", "Grade Approvals", "Account Settings"];
+const NAV_ITEMS = ["Dashboard", "My Courses", "Calendar", "Grade Approvals", "Account Settings"];
 
 export default function TeacherDashboard() {
   const [activeNav, setActiveNav] = useState("Dashboard");
@@ -20,6 +21,8 @@ export default function TeacherDashboard() {
     <DashboardShell role="Teacher" navItems={NAV_ITEMS} activeNav={activeNav} onNavClick={setActiveNav}>
       {activeNav === "My Courses" ? (
         <TeacherCourses initialCourseId={openCourseId} onCourseOpened={() => setOpenCourseId(null)} />
+      ) : activeNav === "Calendar" ? (
+        <Calendar />
       ) : activeNav === "Grade Approvals" ? (
         <GradeApprovals />
       ) : activeNav === "Account Settings" ? (

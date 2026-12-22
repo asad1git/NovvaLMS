@@ -17,6 +17,7 @@ const notificationSchema = new mongoose.Schema(
           "salary_slip_issued",
           "assignment_posted",
           "assignment_graded",
+          "announcement_posted",
         ],
         message: "Invalid notification type",
       },

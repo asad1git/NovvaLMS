@@ -5,7 +5,7 @@ const CourseOffering = require("../models/CourseOffering");
 const Enrollment = require("../models/Enrollment");
 const User = require("../models/User");
 const { assertCourseAccess } = require("../utils/courseAccess");
-const { flattenOffering } = require("./offeringController");
+const { flattenOffering, TERM_FIELDS } = require("./offeringController");
 
 /**
  * POST /api/courses (Admin only)
@@ -62,10 +62,12 @@ const getCourses = asyncHandler(async (req, res) => {
     offerings = await CourseOffering.find()
       .populate("course", "title code description")
       .populate("teacher", "name email")
+      .populate("term", TERM_FIELDS)
       .sort({ createdAt: -1 });
   } else if (req.user.role === "teacher") {
     offerings = await CourseOffering.find({ teacher: req.user._id })
       .populate("course", "title code description")
+      .populate("term", TERM_FIELDS)
       .sort({ createdAt: -1 });
   } else {
     const offeringIds = (await Enrollment.find({ student: req.user._id }).select("courseOffering")).map(
@@ -74,6 +76,7 @@ const getCourses = asyncHandler(async (req, res) => {
     offerings = await CourseOffering.find({ _id: { $in: offeringIds } })
       .populate("course", "title code description")
       .populate("teacher", "name email")
+      .populate("term", TERM_FIELDS)
       .sort({ createdAt: -1 });
   }
 
@@ -85,6 +88,7 @@ const getCourses = asyncHandler(async (req, res) => {
  */
 const getCourseById = asyncHandler(async (req, res) => {
   const offering = await assertCourseAccess(req.user, res, req.params.id);
+  await offering.populate("term", TERM_FIELDS);
   res.status(200).json({ success: true, data: flattenOffering(offering) });
 });
 

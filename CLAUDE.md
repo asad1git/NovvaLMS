@@ -88,7 +88,7 @@ to OpenAI/Gemini. Only academic content goes in the prompt.
 
 ---
 
-## Database — 27 MongoDB Collections
+## Database — 28 MongoDB Collections
 
 `CourseOffering` also gained an embedded `schedule` array (see "University-oriented item 6"
 further down) — not a new collection, so the count below is unchanged by it.
@@ -96,7 +96,7 @@ further down) — not a new collection, so the count below is unchanged by it.
 `Users, Courses, Terms, CourseOfferings, Enrollments, Materials, Quizzes, Questions, QuizAttempts,
 Answers, ChatSessions, Messages, FeeChallans, FeeStructures, SalarySlips, ParentLinks,
 ParentChatSessions, ParentMessages, Notifications, AttendanceSessions, AttendanceRecords,
-Assignments, AssignmentSubmissions, Grades, Departments, AdvisorLinks, Programs`
+Assignments, AssignmentSubmissions, Grades, Departments, AdvisorLinks, Programs, Announcements`
 
 **`Courses` is a pure catalog now** (title/code/description — no `teacher`); **`CourseOfferings`**
 (course + term + teacher + sectionLabel) is the actual taught instance everything else attaches
@@ -1811,6 +1811,42 @@ Scores are numeric cells with the max in the column header ("Quiz: Midterm (out 
 `api/classAnalytics.js`). Covered by `tests/integration/classAnalytics.test.js`: a hand-computed
 fixture (including a pending subjective answer and a pending assignment being excluded), RBAC, and
 the CSV's bytes/headers/escaping.
+
+**Current vs past terms, Calendar, and course Announcements, post-backlog.**
+- **Term flags on the course list.** `flattenOffering` now also returns `termName` and
+  `isCurrentTerm` (additive — `term` is still the plain id). `utils/termStatus.js#isCurrentTerm` is
+  the one rule: a term is current if `isActive` OR its `endDate` hasn't passed (so an upcoming term
+  a student registered into isn't filed as past); unknown/unpopulated counts as current, so nothing
+  is hidden by accident. `getCourses`/`getCourseById`/`createOffering` populate `term` for this.
+  `StudentCourses.jsx`/`TeacherCourses.jsx` render their grid through the new shared
+  `components/TermGroupedCourseGrid.jsx` (current-term cards first, a collapsed "Past terms"
+  section grouped by term name). The Student/Teacher Overview "Enrolled Courses"/"My Courses"
+  stat cards count current-term courses only and say so in the label. The chatbot picker and
+  analytics filter still list everything.
+- **Calendar.** `GET /api/calendar/upcoming?days=30` (Student/Teacher only, max 90 days,
+  `calendarController.js`) returns `{ range, items, schedule, pendingGrading }`, always built from
+  the caller's own offerings: assignment due dates (student: with a `submitted` flag; teacher: with
+  `submittedCount`), quiz open/close windows read defensively from `Quiz.availableFrom`/
+  `availableUntil` when those fields exist, the student's own unpaid fee challans, the weekly
+  `CourseOffering.schedule` slots of current-term offerings, and, for a teacher, pending HITL
+  grading counts per offering (pending subjective answers + pending assignment submissions). New
+  "Calendar" nav item for students and teachers (`Calendar.jsx`): a Monday-first "This Week"
+  timetable (weekend columns only when something is scheduled) and an "Upcoming" list grouped by
+  day with type badges.
+- **Announcements.** New `Announcement` collection (`courseOffering`, `author`, `title`,
+  `message`, `createdAt`). `GET /api/courses/:id/announcements` (`assertCourseAccess`),
+  `POST` same path and `DELETE /api/announcements/:id` (Admin/Teacher + `assertCourseManager`).
+  `announcementRoutes.js` is mounted at `/api` with per-route `protect` (never `router.use`) so
+  `courseRoutes.js` didn't need touching. Posting notifies every enrolled student through
+  `notifyUsers` with the new `announcement_posted` Notification type. The UI is one shared
+  component, `components/CourseAnnouncements.jsx` (`canManage` shows the post form + delete),
+  added as an "Announcements" tab in both course-detail views. `seedDemo.js` seeds two sample
+  announcements with matching notifications.
+- Covered by `tests/integration/calendarAnnouncements.test.js` (12 tests): term flags on the
+  course list, announcement RBAC (student can't post, another teacher and a non-enrolled student
+  get 403, only the owner deletes), one notification per enrolled student, and calendar scoping
+  (no other offering's assignments, no other student's or paid challans, no past-term schedule
+  slots, teacher grading counts).
 
 ---
 

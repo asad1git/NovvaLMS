@@ -478,6 +478,25 @@ async function main() {
   }
   await Notification.create({ user: bilal._id, type: "assignment_graded", title: "Assignment graded", message: "Assignment 1 - Implement a Stack was graded: 8/10.", read: false });
 
+  // ---------------- course announcements (calendar/announcements feature)
+  // Self-contained block: requires its own model and writes the matching
+  // per-student notifications directly (notifyUsers would also try to email).
+  {
+    const Announcement = require("../models/Announcement");
+    const announcements = [
+      [O.CS201, ayesha, "Quiz 3 next Monday", "Quiz 3 on hashing will open next Monday at 9:00 AM. Revise collision handling and load factor from Week 6.", daysAgo(2)],
+      [O.CS310, sana, "Room change this Wednesday", "This Wednesday's lecture moves to Room 210 because of the department seminar. Same time, 11:00 AM.", daysAgo(1)],
+    ];
+    for (const [off, author, title, message, createdAt] of announcements) {
+      await Announcement.create({ courseOffering: off._id, author: author._id, title, message, createdAt });
+      const course = await Course.findById(off.course);
+      const roster = (await Enrollment.find({ courseOffering: off._id })).map((e) => e.student);
+      for (const st of roster) {
+        await Notification.create({ user: st, type: "announcement_posted", title: `${course.code}: ${title}`, message, read: false });
+      }
+    }
+  }
+
   // ---------------- embeddings (semantic search); skipped quietly if Gemini is unavailable
   let embedded = 0;
   for (const [Model, dir] of [[Material, DIRS.materials], [Assignment, DIRS.questions]]) {
