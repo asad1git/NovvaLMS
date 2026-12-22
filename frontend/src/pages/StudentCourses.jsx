@@ -12,6 +12,8 @@ import { Card, Button, Badge, EmptyState, LoadingState, CourseCard, Tabs, Search
 import TermGroupedCourseGrid from "../components/TermGroupedCourseGrid";
 import CourseAnnouncements from "../components/CourseAnnouncements";
 
+import { quizAvailability } from "../components/quiz/quizWindow";
+
 const TABS = ["Materials", "Assignments", "Quizzes", "Announcements"];
 
 export default function StudentCourses() {
@@ -260,20 +262,42 @@ export default function StudentCourses() {
       {activeTab === "Quizzes" && (
         <Card>
           <div className="space-y-1">
-            {quizzes.map((q) => (
-              <div
-                key={q._id}
-                className="flex items-center justify-between text-xs border-b border-line py-2 transition-colors duration-150 hover:bg-bg-page -mx-2 px-2 rounded"
-              >
-                <div>
-                  <div className="text-text-main font-medium">{q.title}</div>
-                  <div className="text-[11px] text-text-muted">{q.durationMinutes} min</div>
+            {quizzes.map((q) => {
+              // The window only gates STARTING (server-enforced); an attempt
+              // already begun or submitted stays reachable after it closes.
+              const avail = quizAvailability(q);
+              const hasAttempt = !!q.myAttemptStatus;
+              const canOpen = hasAttempt || avail.state === "open";
+              const buttonLabel =
+                q.myAttemptStatus === "submitted" ? "View result" : q.myAttemptStatus === "in_progress" ? "Resume" : "Start";
+              return (
+                <div
+                  key={q._id}
+                  className="flex items-center justify-between gap-3 text-xs border-b border-line py-2 transition-colors duration-150 hover:bg-bg-page -mx-2 px-2 rounded"
+                >
+                  <div>
+                    <div className="text-text-main font-medium">{q.title}</div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted mt-0.5">
+                      <span>{q.durationMinutes} min</span>
+                      {avail.label && (
+                        <Badge variant={avail.state === "closed" ? "red" : avail.state === "upcoming" ? "amber" : "blue"}>
+                          {avail.label}
+                        </Badge>
+                      )}
+                      {q.myAttemptStatus === "submitted" && <Badge variant="green">Submitted</Badge>}
+                    </div>
+                  </div>
+                  <Button
+                    onClick={() => navigate(`/quiz/${q._id}`)}
+                    size="sm"
+                    disabled={!canOpen}
+                    title={canOpen ? undefined : avail.state === "upcoming" ? "This quiz hasn't opened yet" : "This quiz has closed"}
+                  >
+                    {buttonLabel}
+                  </Button>
                 </div>
-                <Button onClick={() => navigate(`/quiz/${q._id}`)} size="sm">
-                  Open
-                </Button>
-              </div>
-            ))}
+              );
+            })}
             {quizzes.length === 0 && <EmptyState icon={<IconNotes size={32} className="text-text-muted" />} title="No quizzes available yet." />}
           </div>
         </Card>

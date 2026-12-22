@@ -70,7 +70,10 @@ export default function QuizAttempt() {
         const attemptData = await startOrResumeAttempt(quizId);
 
         setQuiz(quizData.quiz);
-        setQuestions(quizData.questions);
+        // The attempt response carries the questions in THIS attempt's display
+        // order (per-student shuffle when enabled) with options re-ordered to
+        // match; saved answers come back in that same index space.
+        setQuestions(attemptData.questions || quizData.questions);
         setAttempt(attemptData.attempt);
 
         const initial = {};

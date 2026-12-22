@@ -12,8 +12,43 @@ const { MATERIALS_DIR } = require("../middleware/uploadMiddleware");
 const { extractText } = require("../services/ragEngine");
 const { getAIProvider } = require("../services/ai");
 const { notifyUsers } = require("../utils/notify");
+const { orderQuestions, displayOptions, toDisplayIndex } = require("../utils/quizShuffle");
 
 const MAX_SOURCE_CHARS = 30000; // keeps the prompt size sane regardless of provider
+
+/**
+ * Parses/validates the optional availability-window + shuffle settings from a
+ * request body. Only keys actually present are returned, so the same helper
+ * backs both createQuiz (all defaults) and updateQuizSettings (partial).
+ * Empty string / null clears a window bound ("no limit").
+ */
+function parseQuizSettings(body, res) {
+  const out = {};
+  for (const key of ["availableFrom", "availableUntil"]) {
+    if (body[key] === undefined) continue;
+    if (body[key] === null || body[key] === "") {
+      out[key] = null;
+      continue;
+    }
+    const d = new Date(body[key]);
+    if (Number.isNaN(d.getTime())) {
+      res.status(400);
+      throw new Error(`${key} is not a valid date`);
+    }
+    out[key] = d;
+  }
+  for (const key of ["shuffleQuestions", "shuffleOptions"]) {
+    if (body[key] !== undefined) out[key] = !!body[key];
+  }
+  return out;
+}
+
+function assertWindowOrder(res, availableFrom, availableUntil) {
+  if (availableFrom && availableUntil && availableUntil <= availableFrom) {
+    res.status(400);
+    throw new Error("availableUntil must be after availableFrom");
+  }
+}
 
 function isManagerOf(user, offering) {
   return user.role === "admin" || (user.role === "teacher" && String(offering.teacher) === String(user._id));
@@ -44,11 +79,15 @@ const createQuiz = asyncHandler(async (req, res) => {
     throw new Error("At least one question is required");
   }
 
+  const settings = parseQuizSettings(req.body, res);
+  assertWindowOrder(res, settings.availableFrom, settings.availableUntil);
+
   const quiz = await Quiz.create({
     courseOffering: offering._id,
     title,
     durationMinutes,
     createdBy: req.user._id,
+    ...settings,
   });
 
   try {
@@ -103,6 +142,20 @@ const getQuizzesForCourse = asyncHandler(async (req, res) => {
   }
 
   const quizzes = await Quiz.find(filter).sort({ createdAt: -1 });
+
+  if (filter.isPublished) {
+    // Student view: tag each quiz with this student's own attempt status so
+    // the list can still offer Resume / View result on a quiz whose
+    // availability window has since closed.
+    const attempts = await QuizAttempt.find({ student: req.user._id, quiz: { $in: quizzes.map((q) => q._id) } }).select("quiz submittedAt");
+    const byQuiz = new Map(attempts.map((a) => [String(a.quiz), a]));
+    const data = quizzes.map((q) => {
+      const a = byQuiz.get(String(q._id));
+      return { ...q.toObject(), myAttemptStatus: a ? (a.submittedAt ? "submitted" : "in_progress") : null };
+    });
+    return res.status(200).json({ success: true, data });
+  }
+
   res.status(200).json({ success: true, data: quizzes });
 });
 
@@ -197,12 +250,139 @@ const startOrResumeAttempt = asyncHandler(async (req, res) => {
 
   let attempt = await QuizAttempt.findOne({ quiz: quiz._id, student: req.user._id });
   if (!attempt) {
-    attempt = await QuizAttempt.create({ quiz: quiz._id, student: req.user._id });
+    // The availability window gates STARTING only — resuming an attempt that
+    // was started inside the window is always allowed (its own time limit,
+    // enforced in attemptController.autosaveAnswer, still applies).
+    const now = new Date();
+    if (quiz.availableFrom && now < quiz.availableFrom) {
+      res.status(403);
+      throw new Error(`This quiz is not open yet — it opens on ${quiz.availableFrom.toUTCString()}`);
+    }
+    if (quiz.availableUntil && now > quiz.availableUntil) {
+      res.status(403);
+      throw new Error(`This quiz closed on ${quiz.availableUntil.toUTCString()}`);
+    }
+    try {
+      attempt = await QuizAttempt.create({
+        quiz: quiz._id,
+        student: req.user._id,
+        shuffleQuestions: !!quiz.shuffleQuestions,
+        shuffleOptions: !!quiz.shuffleOptions,
+      });
+    } catch (err) {
+      // Lost a start race against a concurrent request — the unique
+      // (quiz, student) index guarantees the other one exists now.
+      if (err.code !== 11000) throw err;
+      attempt = await QuizAttempt.findOne({ quiz: quiz._id, student: req.user._id });
+    }
   }
 
-  const answers = await Answer.find({ attempt: attempt._id });
+  // Questions in THIS attempt's display order (shuffled per attempt when
+  // enabled, identity otherwise), never with the answer key. Saved MCQ
+  // answers are translated into the same display index space so the
+  // frontend can re-highlight them on resume.
+  const rawQuestions = await Question.find({ quiz: quiz._id });
+  const questions = orderQuestions(attempt, rawQuestions).map((q) => ({
+    ...q.toObject(),
+    options: displayOptions(attempt, q),
+  }));
+  const questionById = new Map(rawQuestions.map((q) => [String(q._id), q]));
+  const answers = (await Answer.find({ attempt: attempt._id })).map((a) => {
+    const obj = a.toObject();
+    const q = questionById.get(String(a.question));
+    if (q && q.type !== "subjective") obj.selectedOptionIndex = toDisplayIndex(attempt, q, a.selectedOptionIndex);
+    return obj;
+  });
 
-  res.status(200).json({ success: true, data: { attempt, answers } });
+  res.status(200).json({ success: true, data: { attempt, answers, questions } });
+});
+
+/**
+ * PUT /api/quizzes/:id/settings (Admin or the course's Teacher)
+ * Updates the availability window and/or shuffle flags on an existing quiz.
+ * Shuffle changes only affect attempts started afterwards (each attempt
+ * snapshots the flags at creation).
+ */
+const updateQuizSettings = asyncHandler(async (req, res) => {
+  const quiz = await Quiz.findById(req.params.id);
+  if (!quiz) {
+    res.status(404);
+    throw new Error("Quiz not found");
+  }
+  const offering = await CourseOffering.findById(quiz.courseOffering);
+  assertCourseManager(req.user, res, offering);
+
+  const settings = parseQuizSettings(req.body, res);
+  const nextFrom = settings.availableFrom !== undefined ? settings.availableFrom : quiz.availableFrom;
+  const nextUntil = settings.availableUntil !== undefined ? settings.availableUntil : quiz.availableUntil;
+  assertWindowOrder(res, nextFrom, nextUntil);
+
+  Object.assign(quiz, settings);
+  await quiz.save();
+  res.status(200).json({ success: true, data: quiz });
+});
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * GET /api/courses/:id/question-bank?q=&topic= (Admin or the course's Teacher)
+ * Lists questions from every quiz in every offering taught by this
+ * offering's teacher (for an Admin, the offering's teacher's bank), so a
+ * teacher can copy earlier questions into a new quiz. Answer keys are
+ * included because this route is manager-only — a student never reaches it
+ * (route-level authorize + assertCourseManager). Copies, not references:
+ * the frontend feeds the chosen questions into createQuiz as new data.
+ */
+const getQuestionBank = asyncHandler(async (req, res) => {
+  const offering = await CourseOffering.findById(req.params.id);
+  if (!offering) {
+    res.status(404);
+    throw new Error("Course not found");
+  }
+  assertCourseManager(req.user, res, offering);
+
+  const offerings = await CourseOffering.find({ teacher: offering.teacher })
+    .select("course sectionLabel")
+    .populate("course", "code title");
+  const offeringById = new Map(offerings.map((o) => [String(o._id), o]));
+  const quizzes = await Quiz.find({ courseOffering: { $in: offerings.map((o) => o._id) } }).select("title courseOffering");
+  const quizById = new Map(quizzes.map((q) => [String(q._id), q]));
+
+  const filter = { quiz: { $in: quizzes.map((q) => q._id) } };
+  const text = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  const topic = typeof req.query.topic === "string" ? req.query.topic.trim() : "";
+  if (text) filter.text = { $regex: escapeRegex(text), $options: "i" };
+  if (topic) filter.topic = { $regex: `^${escapeRegex(topic)}$`, $options: "i" };
+
+  const questions = await Question.find(filter)
+    .select("+correctOptionIndex +explanation +modelAnswer")
+    .sort({ _id: -1 })
+    .limit(300);
+
+  const data = questions.map((q) => {
+    const quiz = quizById.get(String(q.quiz));
+    const off = quiz && offeringById.get(String(quiz.courseOffering));
+    return {
+      _id: q._id,
+      type: q.type,
+      text: q.text,
+      options: q.type === "subjective" ? undefined : q.options,
+      correctOptionIndex: q.type === "subjective" ? undefined : q.correctOptionIndex,
+      maxScore: q.maxScore,
+      topic: q.topic,
+      explanation: q.explanation,
+      modelAnswer: q.modelAnswer,
+      useRubricForGrading: q.useRubricForGrading,
+      sourceQuiz: quiz ? { _id: quiz._id, title: quiz.title } : null,
+      sourceCourse: off?.course ? { code: off.course.code, title: off.course.title } : null,
+    };
+  });
+
+  const topics = [...new Set((await Question.find({ quiz: { $in: quizzes.map((q) => q._id) } }).distinct("topic")).filter(Boolean))].sort();
+
+  res.status(200).json({ success: true, data: { questions: data, topics } });
 });
 
 /**
@@ -336,4 +516,6 @@ module.exports = {
   publishQuiz,
   startOrResumeAttempt,
   getAttemptsForQuiz,
+  updateQuizSettings,
+  getQuestionBank,
 };
