@@ -42,12 +42,14 @@ import {
 } from "../api/assignments";
 import { getOfferingGrades, finalizeGrade as apiFinalizeGrade } from "../api/courses";
 import { Card, Button, IconButton, Badge, EmptyState, LoadingState, CourseCard, Tabs, SearchInput } from "../components/ui";
+import TermGroupedCourseGrid from "../components/TermGroupedCourseGrid";
+import CourseAnnouncements from "../components/CourseAnnouncements";
 
 const inputClass =
   "border-[1.5px] border-line rounded-input px-3 py-2 text-[13px] transition-colors duration-150 " +
   "focus:outline-none focus:border-navy-light";
 
-const TABS = ["Materials", "Assignments", "Quizzes", "Attendance", "Results", "Grades"];
+const TABS = ["Materials", "Assignments", "Quizzes", "Attendance", "Results", "Grades", "Announcements"];
 
 // Same "AI draft pre-fills, teacher's actual submit wins" resolution as
 // GradeApprovals.jsx's resolveField — kept local since this screen doesn't
@@ -523,13 +525,14 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
             <EmptyState icon="📚" title="No courses assigned yet." />
           </Card>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
-            {courses.map((c) => (
+          <TermGroupedCourseGrid
+            courses={courses}
+            renderCard={(c) => (
               <CourseCard
                 key={c._id}
                 code={c.code}
                 name={c.title}
-                subtitle={c.description}
+                subtitle={c.termName ? `${c.termName}${c.description ? ` · ${c.description}` : ""}` : c.description}
                 onClick={() => openCourse(c)}
                 actions={
                   <Button
@@ -545,8 +548,8 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
                   </Button>
                 }
               />
-            ))}
-          </div>
+            )}
+          />
         )}
       </div>
     );
@@ -575,6 +578,8 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
       </div>
 
       <Tabs tabs={TABS} active={activeTab} onChange={handleTabChange} />
+
+      {activeTab === "Announcements" && <CourseAnnouncements courseId={selectedCourse._id} canManage />}
 
       {activeTab === "Materials" && (
         <Card>

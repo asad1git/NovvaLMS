@@ -20,7 +20,8 @@ export default function TeacherOverview({ onNavigate, onOpenCourse }) {
           Promise.all(courseList.map((c) => getMaterials(c._id).then((m) => m.length).catch(() => 0))),
         ]);
         setStats({
-          courses: courseList.length,
+          // Past-term offerings (isCurrentTerm === false) aren't counted.
+          courses: courseList.filter((c) => c.isCurrentTerm !== false).length,
           students: enrollmentCounts.reduce((a, b) => a + b, 0),
           quizzes: quizCounts.reduce((a, b) => a + b, 0),
           pendingGrades: pending.length,
@@ -47,7 +48,7 @@ export default function TeacherOverview({ onNavigate, onOpenCourse }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <StatCard label="My Courses" value={stats.courses} icon={IconBooks} tone="blue" />
+        <StatCard label="My Courses (current term)" value={stats.courses} icon={IconBooks} tone="blue" />
         <StatCard label="Enrolled Students" value={stats.students} icon={IconUsers} tone="navy" />
         <StatCard label="Quizzes Created" value={stats.quizzes} icon={IconFileCheck} tone="success" />
         <StatCard

@@ -25,6 +25,7 @@ import {
   IconReportAnalytics,
   IconCertificate,
   IconAward,
+  IconCalendarEvent,
 } from "@tabler/icons-react";
 import NotificationBell from "./NotificationBell";
 
@@ -54,6 +55,7 @@ const NAV_ICONS = {
   "Novva Assistant": IconRobot,
   "AI Assistant": IconRobot,
   "Account Settings": IconSettings,
+  Calendar: IconCalendarEvent,
 };
 
 export default function DashboardShell({ role, navItems, activeNav, onNavClick, children }) {

@@ -10,11 +10,13 @@ import Attendance from "./Attendance";
 import Transcript from "./Transcript";
 import Register from "./Register";
 import DegreeAudit from "./DegreeAudit";
+import Calendar from "./Calendar";
 
 const NAV_ITEMS = [
   "Dashboard",
   "Register",
   "My Courses",
+  "Calendar",
   "My Results",
   "Analytics",
   "Attendance",
@@ -33,6 +35,8 @@ export default function StudentDashboard() {
         <Register />
       ) : activeNav === "My Courses" ? (
         <StudentCourses />
+      ) : activeNav === "Calendar" ? (
+        <Calendar />
       ) : activeNav === "Novva Assistant" ? (
         <ChatBot />
       ) : activeNav === "My Results" ? (

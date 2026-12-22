@@ -29,11 +29,13 @@ export default function StudentOverview({ onNavigate }) {
 
   const { overall, attempts } = analytics;
   const recent = attempts.slice(0, 5);
+  // isCurrentTerm === false marks a past-term course; anything else counts as current.
+  const currentCourses = courses.filter((c) => c.isCurrentTerm !== false);
 
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <StatCard label="Enrolled Courses" value={courses.length} icon={IconBooks} tone="blue" />
+        <StatCard label="Enrolled Courses (current term)" value={currentCourses.length} icon={IconBooks} tone="blue" />
         <StatCard label="Quizzes Taken" value={overall.totalAttempts} icon={IconFileCheck} tone="success" />
         <StatCard
           label="Average Score"
