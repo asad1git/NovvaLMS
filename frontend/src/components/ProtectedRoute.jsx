@@ -14,6 +14,12 @@ export default function ProtectedRoute({ allowedRoles, children }) {
     return <Navigate to="/login" replace />;
   }
 
+  // First login on an admin-provisioned account: no dashboard until the
+  // temporary password has been replaced.
+  if (auth.mustChangePassword) {
+    return <Navigate to="/set-password" replace />;
+  }
+
   if (allowedRoles && !allowedRoles.includes(auth.role)) {
     return <Navigate to={`/${auth.role}`} replace />;
   }

@@ -2,6 +2,7 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const helmet = require("helmet");
 const morgan = require("morgan");
 
 const connectDB = require("./config/db");
@@ -31,7 +32,22 @@ const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 
 const app = express();
 
+// Behind a reverse proxy (Render), req.ip is the proxy's address unless
+// Express is told to trust X-Forwarded-For — and the rate limiters key on
+// req.ip. Opt-in via env (e.g. TRUST_PROXY=1), never on by default: trusting
+// the header with no proxy in front would let a client spoof its own IP.
+if (process.env.TRUST_PROXY) {
+  const hops = Number(process.env.TRUST_PROXY);
+  app.set("trust proxy", Number.isFinite(hops) ? hops : process.env.TRUST_PROXY);
+}
+
 // ─── Core middleware ───
+// Security headers. Defaults are kept except Cross-Origin-Resource-Policy:
+// the API is always called cross-origin by the SPA (localhost:5173 in dev, a
+// separate Render static site in production), so the default "same-origin"
+// would get in the way of the authenticated blob downloads (material files,
+// fee-challan / salary-slip PDFs). CORS still decides who may read them.
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(
   cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173",

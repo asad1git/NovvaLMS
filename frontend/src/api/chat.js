@@ -26,7 +26,19 @@ export async function sendMessageStream(courseId, content, { onStart, onDelta, o
 
   if (!response.ok || !response.body) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.message || `Request failed (${response.status})`);
+    const message =
+      body.message ||
+      (response.status === 429
+        ? "Too many requests. Please wait a moment and try again."
+        : `Request failed (${response.status})`);
+    // Surface failures (including a 429 from the AI rate limiter) through
+    // the same onError path a mid-stream error uses. A 429 is never treated
+    // as a session problem, so there's no logout here.
+    if (onError) {
+      onError(message);
+      return;
+    }
+    throw new Error(message);
   }
 
   const reader = response.body.getReader();

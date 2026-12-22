@@ -43,8 +43,8 @@ export default function Login() {
 
     setLoading(true);
     try {
-      const { role } = await login(email, password);
-      navigate(`/${role}`);
+      const { role, mustChangePassword } = await login(email, password);
+      navigate(mustChangePassword ? "/set-password" : `/${role}`);
     } catch (err) {
       setError(err.response?.data?.message || "Invalid email or password. Please try again.");
     } finally {

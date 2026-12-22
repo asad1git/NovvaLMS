@@ -1,6 +1,7 @@
 const express = require("express");
 const { protect } = require("../middleware/authMiddleware");
 const { authorize } = require("../middleware/rbacMiddleware");
+const { aiLimiter } = require("../middleware/rateLimitMiddleware");
 const {
   linkParent,
   listParentLinks,
@@ -17,7 +18,7 @@ router.use(protect);
 router.get("/my-children", authorize("parent"), getMyChildren);
 router.get("/:studentId/analytics", authorize("parent"), getChildAnalytics);
 router.get("/:studentId/chat/messages", authorize("parent"), getChatMessages);
-router.post("/:studentId/chat/messages", authorize("parent"), sendChatMessage);
+router.post("/:studentId/chat/messages", authorize("parent"), aiLimiter, sendChatMessage);
 
 router.post("/", authorize("admin"), linkParent);
 router.get("/", authorize("admin"), listParentLinks);

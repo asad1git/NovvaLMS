@@ -25,6 +25,10 @@ services:
         value: 7d
       - key: AI_PROVIDER_CHAIN
         value: gemini
+      # Render terminates traffic at a proxy; trust one hop of X-Forwarded-For
+      # so the rate limiters see each client's real IP, not the proxy's.
+      - key: TRUST_PROXY
+        value: "1"
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET

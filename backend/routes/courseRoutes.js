@@ -1,6 +1,7 @@
 const express = require("express");
 const { protect } = require("../middleware/authMiddleware");
 const { authorize } = require("../middleware/rbacMiddleware");
+const { aiLimiter } = require("../middleware/rateLimitMiddleware");
 const { uploadMaterialFile, uploadCSV, uploadAssignmentQuestionFile } = require("../middleware/uploadMiddleware");
 const {
   createCourse,
@@ -43,11 +44,11 @@ router.post(
 router.get("/:id/materials", getMaterials);
 
 router.post("/:id/quizzes", authorize("admin", "teacher"), createQuiz);
-router.post("/:id/quizzes/generate", authorize("admin", "teacher"), generateQuizQuestions);
+router.post("/:id/quizzes/generate", authorize("admin", "teacher"), aiLimiter, generateQuizQuestions);
 router.get("/:id/quizzes", getQuizzesForCourse);
 
 router.get("/:id/chat/messages", authorize("student"), getMessages);
-router.post("/:id/chat/messages", authorize("student"), sendMessage);
+router.post("/:id/chat/messages", authorize("student"), aiLimiter, sendMessage);
 
 router.post("/:id/attendance", authorize("admin", "teacher"), createSession);
 router.get("/:id/attendance", listSessions);
