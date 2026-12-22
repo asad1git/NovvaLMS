@@ -40,6 +40,18 @@ const quizAttemptSchema = new mongoose.Schema({
     type: Boolean,
     default: true,
   },
+  // Snapshot of the quiz's shuffle flags at the moment this attempt was
+  // created. The actual orders are derived deterministically from this
+  // attempt's _id (utils/quizShuffle.js), so nothing else needs storing and
+  // a resume after refresh always shows the same order.
+  shuffleQuestions: {
+    type: Boolean,
+    default: false,
+  },
+  shuffleOptions: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 // One attempt per student per quiz.

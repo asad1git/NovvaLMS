@@ -1712,6 +1712,43 @@ confirmed a genuinely coincidental substring match works correctly and case-inse
 User" as substrings — real proof the filter is doing plain substring matching, not name-tokenizing
 or something fancier), and confirmed zero console errors throughout.
 
+**Quiz integrity + question bank, post-backlog.** Three additions to the quiz flow, no new
+collections. **Availability window:** `Quiz.availableFrom`/`availableUntil` (both nullable, null =
+no limit, so every existing quiz stays always-open), set in the quiz builder or later via
+`PUT /api/quizzes/:id/settings` (owning Teacher/Admin, `assertCourseManager`; also edits the shuffle
+flags; an inverted window is a 400). Enforced server-side in `startOrResumeAttempt` — the window
+gates only *starting* (403 "not open yet" / "closed"); resuming an attempt begun inside the window
+is always allowed and keeps its full `durationMinutes` even if the window closes mid-attempt.
+`attemptController.attemptDeadline` (startedAt + duration) stays the single cutoff for autosave.
+Submit is deliberately *not* time-gated: it carries no answer data, only finalises what autosave
+accepted in time, and rejecting it would strand the frontend's auto-submit-at-zero with ungradable
+saved answers. The student quiz list (`GET /courses/:id/quizzes`) now also returns
+`myAttemptStatus` per quiz, so `StudentCourses.jsx` shows "Opens <date>" / "Due <date>" / "Closed"
+badges, disables Start outside the window, but still offers Resume / View result for an attempt
+that already exists. **Per-student shuffling:** `Quiz.shuffleQuestions`/`shuffleOptions` (default
+false), snapshotted onto each `QuizAttempt` at creation so a later toggle never reorders an
+in-progress attempt. `utils/quizShuffle.js` derives every order deterministically from the
+attempt `_id` (FNV-1a hash → mulberry32 PRNG) — nothing stored, stable across refresh, different
+per student. **`Answer.selectedOptionIndex` is always stored in the ORIGINAL option index space**:
+autosave maps the displayed index back (`toOriginalIndex`) before saving and echoes it back in
+display space, so `scoring.js`, analytics, and the teacher results view are untouched. The start/
+resume response now includes `questions` (display order, options permuted, no answer key) and
+answers translated into display space; `QuizAttempt.jsx` uses those. `GET /attempts/:id/review`
+returns questions in the order the student saw them with options, `correctOptionIndex` and
+`studentSelectedOptionIndex` all translated together into display space (`isCorrect` is still
+decided in original space). **Question bank:** `GET /api/courses/:id/question-bank?q=&topic=`
+(Admin/owning Teacher via `assertCourseManager`) lists questions from every quiz in every offering
+taught by that offering's teacher, answer keys included (manager-only route), plus the topic list
+for filtering; `q` is regex-escaped. The builder's "Add from question bank" picker
+(`components/quiz/QuestionBankPicker.jsx`) copies chosen questions into the new-quiz form — copies,
+never references. New UI lives in `components/quiz/` (`QuizSettingsFields`, `QuizSettingsModal`,
+`QuestionBankPicker`, `quizWindow.js`); `TeacherCourses.jsx` changes are confined to the Quizzes
+tab (settings fields + bank button in the builder, an Availability column and a settings
+`IconButton` per quiz). Covered by `tests/integration/quizIntegrity.test.js` (window
+before/during/after incl. window closing mid-attempt, settings RBAC, shuffle determinism and
+cross-student difference, correct scoring/resume/review with shuffled options, question-bank RBAC
+and filters).
+
 ---
 
 ## Sprint Plan (2 weeks each)

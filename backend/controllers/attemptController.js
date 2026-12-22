@@ -5,6 +5,18 @@ const QuizAttempt = require("../models/QuizAttempt");
 const Answer = require("../models/Answer");
 const { recomputeAttemptScore } = require("../utils/scoring");
 const { getAIProvider } = require("../services/ai");
+const { orderQuestions, displayOptions, toOriginalIndex, toDisplayIndex } = require("../utils/quizShuffle");
+
+/**
+ * An attempt's own hard deadline: startedAt + durationMinutes. The quiz's
+ * availability window (availableFrom/availableUntil) only gates STARTING an
+ * attempt (quizController.startOrResumeAttempt) — an attempt begun inside
+ * the window keeps its full time limit even if availableUntil passes
+ * mid-attempt, so this is the single cutoff for every later write.
+ */
+function attemptDeadline(attempt, quiz) {
+  return new Date(attempt.startedAt.getTime() + quiz.durationMinutes * 60 * 1000);
+}
 
 async function loadOwnInProgressAttempt(req, res) {
   const attempt = await QuizAttempt.findById(req.params.id);
@@ -34,8 +46,7 @@ const autosaveAnswer = asyncHandler(async (req, res) => {
   const attempt = await loadOwnInProgressAttempt(req, res);
 
   const quiz = await Quiz.findById(attempt.quiz);
-  const deadline = new Date(attempt.startedAt.getTime() + quiz.durationMinutes * 60 * 1000);
-  if (new Date() > deadline) {
+  if (new Date() > attemptDeadline(attempt, quiz)) {
     res.status(400);
     throw new Error("Time limit exceeded");
   }
@@ -47,7 +58,22 @@ const autosaveAnswer = asyncHandler(async (req, res) => {
     throw new Error("Question does not belong to this quiz");
   }
 
-  const update = question.type === "subjective" ? { textAnswer } : { selectedOptionIndex };
+  let update;
+  if (question.type === "subjective") {
+    update = { textAnswer };
+  } else {
+    // The client sends the index it DISPLAYED (options may be shuffled for
+    // this attempt); always store the ORIGINAL index so scoring, analytics
+    // and the teacher's results never need to know shuffling exists.
+    if (
+      selectedOptionIndex !== null &&
+      (!Number.isInteger(selectedOptionIndex) || selectedOptionIndex < 0 || selectedOptionIndex >= question.options.length)
+    ) {
+      res.status(400);
+      throw new Error("Invalid option index");
+    }
+    update = { selectedOptionIndex: toOriginalIndex(attempt, question, selectedOptionIndex) };
+  }
 
   const answer = await Answer.findOneAndUpdate(
     { attempt: attempt._id, question: question._id },
@@ -55,7 +81,9 @@ const autosaveAnswer = asyncHandler(async (req, res) => {
     { upsert: true, new: true, runValidators: true }
   );
 
-  res.status(200).json({ success: true, data: answer });
+  const data = answer.toObject();
+  if (question.type !== "subjective") data.selectedOptionIndex = toDisplayIndex(attempt, question, answer.selectedOptionIndex);
+  res.status(200).json({ success: true, data });
 });
 
 /**
@@ -101,6 +129,12 @@ async function draftGradeInBackground(attemptId, question) {
  * awaited here — a real Gemini call takes ~20s per question, and nothing
  * about submitting a quiz should make a student wait that long. The draft
  * lands whenever it lands; Grade Approvals just shows it if it's there.
+ *
+ * Deliberately NOT rejected after the deadline: submit carries no answer
+ * data — it only finalises what autosave already accepted inside the time
+ * limit (autosave is where the cutoff is enforced). Rejecting a late submit
+ * would leave the frontend's auto-submit-at-zero (or a student returning
+ * after the window closed) with saved answers that could never be graded.
  */
 const submitAttempt = asyncHandler(async (req, res) => {
   const attempt = await loadOwnInProgressAttempt(req, res);
@@ -151,10 +185,15 @@ const getAttemptReview = asyncHandler(async (req, res) => {
     throw new Error("This attempt has not been submitted yet");
   }
 
-  const [questions, answers] = await Promise.all([
+  const [rawQuestions, answers] = await Promise.all([
     Question.find({ quiz: attempt.quiz }).select("+correctOptionIndex +explanation +modelAnswer").sort({ order: 1 }),
     Answer.find({ attempt: attempt._id }),
   ]);
+  // Same order the student saw during the attempt (identity when shuffling
+  // was off). correctness is decided in the ORIGINAL index space; the
+  // returned options/indices are all translated into the attempt's display
+  // space together, so the frontend's highlight logic stays consistent.
+  const questions = orderQuestions(attempt, rawQuestions);
   const answerByQuestion = new Map(answers.map((a) => [String(a.question), a]));
 
   const review = questions.map((q) => {
@@ -166,10 +205,12 @@ const getAttemptReview = asyncHandler(async (req, res) => {
       text: q.text,
       topic: q.topic,
       explanation: q.explanation,
-      options: isMcq ? q.options : undefined,
-      correctOptionIndex: isMcq ? q.correctOptionIndex : undefined,
+      options: isMcq ? displayOptions(attempt, q) : undefined,
+      correctOptionIndex: isMcq ? toDisplayIndex(attempt, q, q.correctOptionIndex) : undefined,
       modelAnswer: isMcq ? undefined : q.modelAnswer,
-      studentSelectedOptionIndex: answer?.selectedOptionIndex ?? null,
+      studentSelectedOptionIndex: isMcq
+        ? toDisplayIndex(attempt, q, answer?.selectedOptionIndex ?? null) ?? null
+        : answer?.selectedOptionIndex ?? null,
       studentTextAnswer: answer?.textAnswer ?? "",
       isCorrect: isMcq ? answer?.selectedOptionIndex === q.correctOptionIndex : undefined,
       gradeStatus: answer?.gradeStatus,

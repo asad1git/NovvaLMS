@@ -18,6 +18,8 @@ import {
   IconSend,
   IconPlus,
   IconCalendarPlus,
+  IconSettings,
+  IconDatabase,
 } from "@tabler/icons-react";
 import { listCourses, getMaterials, uploadMaterial, replaceMaterial, deleteMaterial, downloadMaterial } from "../api/courses";
 import {
@@ -42,6 +44,10 @@ import {
 } from "../api/assignments";
 import { getOfferingGrades, finalizeGrade as apiFinalizeGrade } from "../api/courses";
 import { Card, Button, IconButton, Badge, EmptyState, LoadingState, CourseCard, Tabs, SearchInput } from "../components/ui";
+import QuizSettingsFields from "../components/quiz/QuizSettingsFields";
+import QuizSettingsModal from "../components/quiz/QuizSettingsModal";
+import QuestionBankPicker from "../components/quiz/QuestionBankPicker";
+import { BLANK_QUIZ_SETTINGS, settingsToPayload, quizAvailability } from "../components/quiz/quizWindow";
 
 const inputClass =
   "border-[1.5px] border-line rounded-input px-3 py-2 text-[13px] transition-colors duration-150 " +
@@ -103,6 +109,9 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
   const [quizDuration, setQuizDuration] = useState(30);
   const [questions, setQuestions] = useState([BLANK_QUESTION()]);
   const [creatingQuiz, setCreatingQuiz] = useState(false);
+  const [quizSettings, setQuizSettings] = useState(BLANK_QUIZ_SETTINGS());
+  const [showQuestionBank, setShowQuestionBank] = useState(false);
+  const [settingsQuiz, setSettingsQuiz] = useState(null);
   const [resultsQuizId, setResultsQuizId] = useState("");
   const [results, setResults] = useState([]);
   const [loadingResults, setLoadingResults] = useState(false);
@@ -384,10 +393,12 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
         title: quizTitle,
         durationMinutes: Number(quizDuration),
         questions,
+        ...settingsToPayload(quizSettings),
       });
       setQuizTitle("");
       setQuizDuration(30);
       setQuestions([BLANK_QUESTION()]);
+      setQuizSettings(BLANK_QUIZ_SETTINGS());
       setShowQuizForm(false);
       setQuizzes(await listQuizzesForCourse(selectedCourse._id));
     } catch (err) {
@@ -414,6 +425,15 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
     } finally {
       setGenerating(false);
     }
+  }
+
+  // Question-bank copies replace an untouched blank first question rather
+  // than leaving an empty row the teacher would have to remove by hand.
+  function handleAddFromBank(copies) {
+    setQuestions((qs) => {
+      const untouched = qs.length === 1 && !qs[0].text.trim();
+      return untouched ? copies : [...qs, ...copies];
+    });
   }
 
   async function handleTogglePublish(quiz) {
@@ -1042,6 +1062,16 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
                   />
                 </div>
 
+                <div className="border border-line rounded-[6px] p-3 bg-white">
+                  <QuizSettingsFields value={quizSettings} onChange={setQuizSettings} />
+                </div>
+
+                <div className="flex justify-end">
+                  <Button type="button" size="sm" variant="secondary" onClick={() => setShowQuestionBank(true)}>
+                    <IconDatabase size={14} /> Add from question bank
+                  </Button>
+                </div>
+
                 {questions.map((q, qi) => (
                   <div key={qi} className="border border-line rounded-[6px] p-3 space-y-2 bg-bg-page">
                     <div className="flex items-center gap-2">
@@ -1187,6 +1217,9 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
                         Status
                       </th>
                       <th className="text-left text-[11px] font-semibold uppercase tracking-wide text-text-muted border-b border-line px-3 py-2">
+                        Availability
+                      </th>
+                      <th className="text-left text-[11px] font-semibold uppercase tracking-wide text-text-muted border-b border-line px-3 py-2">
                         Actions
                       </th>
                     </tr>
@@ -1199,10 +1232,17 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
                         <td className="px-3 py-2.5 border-b border-[#f1f3f6]">
                           <Badge variant={q.isPublished ? "green" : "amber"}>{q.isPublished ? "Published" : "Draft"}</Badge>
                         </td>
+                        <td className="px-3 py-2.5 border-b border-[#f1f3f6] text-[11px] text-text-muted">
+                          {quizAvailability(q).label || "Always open"}
+                          {(q.shuffleQuestions || q.shuffleOptions) && <span className="block">Shuffled</span>}
+                        </td>
                         <td className="px-3 py-2.5 border-b border-[#f1f3f6]">
                           <div className="flex items-center gap-1">
                             <IconButton onClick={() => handleTogglePublish(q)} title={q.isPublished ? "Unpublish" : "Publish"}>
                               {q.isPublished ? <IconEyeOff size={16} /> : <IconSend size={16} />}
+                            </IconButton>
+                            <IconButton onClick={() => setSettingsQuiz(q)} title="Availability & shuffle settings">
+                              <IconSettings size={16} />
                             </IconButton>
                             <button
                               onClick={() => {
@@ -1222,6 +1262,21 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
               </div>
             )}
           </Card>
+
+          {showQuestionBank && (
+            <QuestionBankPicker
+              courseId={selectedCourse._id}
+              onAdd={handleAddFromBank}
+              onClose={() => setShowQuestionBank(false)}
+            />
+          )}
+          {settingsQuiz && (
+            <QuizSettingsModal
+              quiz={settingsQuiz}
+              onClose={() => setSettingsQuiz(null)}
+              onSaved={(updated) => setQuizzes((qs) => qs.map((x) => (x._id === updated._id ? updated : x)))}
+            />
+          )}
         </div>
       )}
 

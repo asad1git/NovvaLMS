@@ -53,3 +53,11 @@ export function getPendingGrades() {
 export function gradeAnswer(answerId, score, feedback) {
   return api.put(`/grading/${answerId}`, { score, feedback }).then((r) => r.data.data);
 }
+
+export function updateQuizSettings(quizId, settings) {
+  return api.put(`/quizzes/${quizId}/settings`, settings).then((r) => r.data.data);
+}
+
+export function getQuestionBank(courseId, { q = "", topic = "" } = {}) {
+  return api.get(`/courses/${courseId}/question-bank`, { params: { q, topic } }).then((r) => r.data.data);
+}
