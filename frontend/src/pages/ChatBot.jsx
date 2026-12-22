@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { IconRobot, IconSend, IconShieldCheck, IconInfoCircle, IconBook, IconMessageCircle } from "@tabler/icons-react";
+import {
+  IconRobot,
+  IconSend,
+  IconShieldCheck,
+  IconInfoCircle,
+  IconBook,
+  IconMessageCircle,
+  IconMessagePlus,
+} from "@tabler/icons-react";
 import { listCourses } from "../api/courses";
-import { getMessages, sendMessageStream } from "../api/chat";
+import { getMessages, sendMessageStream, clearMessages } from "../api/chat";
 import { useAuth } from "../context/AuthContext";
 
 const SUGGESTED_QUESTIONS = [
@@ -51,6 +59,8 @@ export default function ChatBot() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [streamingText, setStreamingText] = useState("");
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
 
   const bottomRef = useRef(null);
 
@@ -72,6 +82,7 @@ export default function ChatBot() {
     if (!courseId) return;
     setError("");
     setMessages([]);
+    setConfirmingClear(false);
     getMessages(courseId)
       .then(setMessages)
       .catch((err) => setError(err.response?.data?.message || "Failed to load chat history"));
@@ -113,6 +124,24 @@ export default function ChatBot() {
       setDraft(question);
     } finally {
       setSending(false);
+    }
+  }
+
+  // "New chat" — wipes this student's own thread for the selected course
+  // (the backend keeps the one-session-per-course model and only deletes
+  // its messages). Two-step: the first click only asks for confirmation.
+  async function handleClearChat() {
+    if (!courseId) return;
+    setClearing(true);
+    setError("");
+    try {
+      await clearMessages(courseId);
+      setMessages([]);
+      setConfirmingClear(false);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to start a new chat");
+    } finally {
+      setClearing(false);
     }
   }
 
@@ -191,6 +220,38 @@ export default function ChatBot() {
               </div>
             </div>
           </div>
+          {courseId &&
+            (confirmingClear ? (
+              <div className="flex items-center gap-2 animate-[fadeIn_0.15s_ease-in]" role="group" aria-label="Confirm new chat">
+                <span className="hidden sm:inline text-xs text-text-muted">Clear this conversation?</span>
+                <button
+                  type="button"
+                  onClick={handleClearChat}
+                  disabled={clearing}
+                  className="px-3 py-1.5 rounded-input text-xs font-semibold bg-badge-red-bg text-badge-red-text border border-[#f5c2c2] hover:bg-[#fbe1e1] disabled:opacity-50"
+                >
+                  {clearing ? "Clearing…" : "Yes, clear"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingClear(false)}
+                  disabled={clearing}
+                  className="px-3 py-1.5 rounded-input text-xs font-semibold text-text-muted border border-line hover:bg-bg-page disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingClear(true)}
+                disabled={sending || messages.length === 0}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-input text-xs font-semibold text-navy border-[1.5px] border-line hover:border-navy-light hover:text-navy-light transition-colors duration-150 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <IconMessagePlus size={15} />
+                New chat
+              </button>
+            ))}
         </div>
 
         <div className="px-[22px] py-2.5 bg-[#fffdf0] border-b border-[#e8d98a] flex items-center gap-2 text-xs text-[#7a6020] flex-shrink-0">

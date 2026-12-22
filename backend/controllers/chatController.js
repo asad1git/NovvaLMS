@@ -361,4 +361,22 @@ const sendMessage = asyncHandler(async (req, res) => {
   res.end();
 });
 
-module.exports = { getMessages, sendMessage };
+/**
+ * DELETE /api/courses/:id/chat/messages (Student, enrolled) — "New chat".
+ * Deletes every Message in the caller's OWN session for this offering and
+ * keeps the session itself, so the one-session-per-(student, course) model
+ * is untouched; the session is looked up by req.user._id, never by an id
+ * from the request, so a student can only ever clear their own thread.
+ */
+const clearMessages = asyncHandler(async (req, res) => {
+  const offering = await assertEnrolled(req, res);
+  const session = await ChatSession.findOne({ student: req.user._id, courseOffering: offering._id });
+  if (!session) {
+    return res.status(200).json({ success: true, data: { deletedCount: 0 } });
+  }
+
+  const { deletedCount } = await Message.deleteMany({ session: session._id });
+  res.status(200).json({ success: true, data: { deletedCount } });
+});
+
+module.exports = { getMessages, sendMessage, clearMessages, buildCourseChunks };

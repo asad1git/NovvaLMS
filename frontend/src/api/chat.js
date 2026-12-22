@@ -4,6 +4,11 @@ export function getMessages(courseId) {
   return api.get(`/courses/${courseId}/chat/messages`).then((r) => r.data.data);
 }
 
+/** "New chat" — deletes the student's own messages for this course. */
+export function clearMessages(courseId) {
+  return api.delete(`/courses/${courseId}/chat/messages`).then((r) => r.data.data);
+}
+
 /**
  * Streams the assistant's reply instead of waiting for the whole thing —
  * reads the response body incrementally and invokes onStart/onDelta/onDone/

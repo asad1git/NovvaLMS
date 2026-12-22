@@ -12,7 +12,8 @@ const {
 } = require("../controllers/courseController");
 const { uploadMaterial, getMaterials } = require("../controllers/materialController");
 const { createQuiz, generateQuizQuestions, getQuizzesForCourse } = require("../controllers/quizController");
-const { getMessages, sendMessage } = require("../controllers/chatController");
+const { getMessages, sendMessage, clearMessages } = require("../controllers/chatController");
+const { generateStudyPlan } = require("../controllers/studyPlanController");
 const { createSession, listSessions } = require("../controllers/attendanceController");
 const { createAssignment, getAssignmentsForCourse } = require("../controllers/assignmentController");
 const { getOfferingGrades, finalizeGrade } = require("../controllers/transcriptController");
@@ -48,6 +49,9 @@ router.get("/:id/quizzes", getQuizzesForCourse);
 
 router.get("/:id/chat/messages", authorize("student"), getMessages);
 router.post("/:id/chat/messages", authorize("student"), sendMessage);
+router.delete("/:id/chat/messages", authorize("student"), clearMessages);
+
+router.post("/:id/study-plan", authorize("student"), generateStudyPlan);
 
 router.post("/:id/attendance", authorize("admin", "teacher"), createSession);
 router.get("/:id/attendance", listSessions);

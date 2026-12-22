@@ -126,6 +126,7 @@ function getAIProvider() {
     gradeSubjective: (args) => callWithFailover("gradeSubjective", args),
     parentChat: (args) => callWithFailover("parentChat", args),
     parentChatStream: (args) => streamWithFailover("parentChatStream", args),
+    generateStudyPlan: (args) => callWithFailover("generateStudyPlan", args),
   };
 }
 
