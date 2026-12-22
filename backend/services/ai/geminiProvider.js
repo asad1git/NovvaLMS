@@ -420,4 +420,120 @@ async function gradeSubjective({ question, maxScore, answer, modelAnswer }) {
   return { score, justification: parsed.justification || "" };
 }
 
-module.exports = { generateQuiz, chat, chatStream, gradeSubjective, parentChat, parentChatStream };
+// ---- AI study plan + flashcards ----------------------------------------
+// buildStudyPlanPrompt is kept byte-identical across all four providers
+// (gemini/openai/nvidia/groq), same rule as the chat system prompts. The
+// caller (studyPlanController) builds `context` from lecture excerpts and
+// material titles only, and `topics` from quiz topic tags — never the
+// student's name, email or registration number (CLAUDE.md's PII rule).
+function buildStudyPlanPrompt(context, topics) {
+  const topicInstruction =
+    topics.length > 0
+      ? `The student's weakest topics in this course, from their quiz results, are: ${topics.join(", ")}. ` +
+        `Create exactly one plan entry per topic, in that order, using each topic name exactly as given.`
+      : `The student has no weak topics in this course yet, so create a light revision set instead: ` +
+        `pick up to 3 of the most important topics covered in the LECTURE EXCERPTS and create one plan ` +
+        `entry for each.`;
+
+  return (
+    `You are a study coach helping a university student revise for one course, using ONLY that ` +
+    `course's uploaded lecture material.\n` +
+    `${topicInstruction}\n\n` +
+    `For each plan entry provide:\n` +
+    `- "topic": the topic name.\n` +
+    `- "focusNote": 1-2 sentences on what the student should focus on when revising this topic, ` +
+    `based only on the LECTURE EXCERPTS.\n` +
+    `- "revisionMaterials": the title(s) of the uploaded material(s) to revise for this topic, chosen ` +
+    `ONLY from the AVAILABLE MATERIALS list and copied exactly. Use an empty array if none clearly applies.\n` +
+    `- "flashcards": 3 to 5 flashcards, each with a "front" (a short question or key term) and a "back" ` +
+    `(a concise answer), written strictly from facts stated in the LECTURE EXCERPTS.\n\n` +
+    `Never use outside knowledge or invent facts, even if you know them. If the LECTURE EXCERPTS contain ` +
+    `nothing about a topic, say so plainly in its focusNote and return an empty flashcards array for it. ` +
+    `Write plain text only — no markdown.\n\n` +
+    context
+  );
+}
+
+const STUDY_PLAN_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    plan: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          topic: { type: "STRING" },
+          focusNote: { type: "STRING" },
+          revisionMaterials: { type: "ARRAY", items: { type: "STRING" } },
+          flashcards: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: { front: { type: "STRING" }, back: { type: "STRING" } },
+              required: ["front", "back"],
+            },
+          },
+        },
+        required: ["topic", "focusNote", "revisionMaterials", "flashcards"],
+      },
+    },
+  },
+  required: ["plan"],
+};
+
+/**
+ * generateStudyPlan({ context, topics }) -> { plan: [{ topic, focusNote,
+ * revisionMaterials, flashcards: [{ front, back }] }] }
+ * `topics` empty means "no weak topics — build a revision set instead".
+ */
+async function generateStudyPlan({ context, topics = [] }) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("AI generation is not configured — set GEMINI_API_KEY in .env");
+  }
+
+  const response = await fetch(`${ENDPOINT}?key=${apiKey}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: buildStudyPlanPrompt(context, topics) }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: STUDY_PLAN_SCHEMA,
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`Gemini API error (${response.status}): ${detail.slice(0, 300)}`);
+  }
+
+  const data = await response.json();
+  const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!raw) {
+    throw new Error("Gemini returned no content");
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    throw new Error("Gemini returned invalid JSON");
+  }
+  if (!Array.isArray(parsed.plan)) {
+    throw new Error("Gemini response missing a plan array");
+  }
+  return parsed;
+}
+
+module.exports = {
+  generateQuiz,
+  chat,
+  chatStream,
+  gradeSubjective,
+  parentChat,
+  parentChatStream,
+  generateStudyPlan,
+  buildStudyPlanPrompt,
+};

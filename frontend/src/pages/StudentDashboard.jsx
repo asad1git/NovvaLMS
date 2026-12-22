@@ -2,6 +2,7 @@ import { useState } from "react";
 import DashboardShell from "../components/DashboardShell";
 import StudentCourses from "./StudentCourses";
 import ChatBot from "./ChatBot";
+import StudyPlan from "./StudyPlan";
 import MyResults from "./MyResults";
 import Analytics from "./Analytics";
 import StudentOverview from "./StudentOverview";
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   "Transcript",
   "Degree Audit",
   "Novva Assistant",
+  "Study Plan",
   "Account Settings",
 ];
 
@@ -39,6 +41,8 @@ export default function StudentDashboard() {
         <Calendar />
       ) : activeNav === "Novva Assistant" ? (
         <ChatBot />
+      ) : activeNav === "Study Plan" ? (
+        <StudyPlan />
       ) : activeNav === "My Results" ? (
         <MyResults />
       ) : activeNav === "Analytics" ? (

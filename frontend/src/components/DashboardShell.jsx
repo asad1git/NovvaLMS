@@ -26,6 +26,7 @@ import {
   IconCertificate,
   IconAward,
   IconCalendarEvent,
+  IconCards,
 } from "@tabler/icons-react";
 import NotificationBell from "./NotificationBell";
 
@@ -54,6 +55,7 @@ const NAV_ICONS = {
   Register: IconClipboardCheck,
   "Novva Assistant": IconRobot,
   "AI Assistant": IconRobot,
+  "Study Plan": IconCards,
   "Account Settings": IconSettings,
   Calendar: IconCalendarEvent,
 };

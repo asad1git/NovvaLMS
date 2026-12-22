@@ -1887,6 +1887,62 @@ and filters).
 
 ---
 
+## Current Status — AI study plan + flashcards, Groq streaming, chatbot "New chat"
+
+**AI study plan + flashcards (student, per course offering).** `POST /api/courses/:id/study-plan`
+(`authorize("student")` + `assertCourseAccess`, so a non-enrolled student or any teacher gets 403)
+in the new `studyPlanController.js`. It takes the student's course-scoped weak topics from
+`computeAnalyticsForStudent(studentId, { courseOfferingId })` (max 3, the "Untagged" bucket
+skipped since there's nothing to retrieve for it), retrieves the top lecture chunks per topic via
+the existing RAG pipeline (`chatController.buildCourseChunks`, now exported, +
+`ragEngine.selectRelevantChunksSemantic`, which degrades to keyword overlap without embeddings),
+and calls the new provider method `generateStudyPlan({ context, topics })` through
+`callWithFailover`. With no weak topics, it sends a round-robin sample of chunks across every
+material and `topics: []`, and the AI builds a light "revision" set instead (the response's `mode`
+is `"weak_topics"` or `"revision"`, with a `note` saying which). The context is lecture excerpts
+plus material titles only, never the student's name/email (a test checks this). The output is
+sanitized server-side: at most 3 entries, `revisionMaterials` kept only if they match a real
+material title in the course (case-insensitive, returned in their real spelling), and 0–5
+non-empty flashcards. A course with no readable material is a 400 before any AI call, and an AI
+failure (including "not configured") is a 502. The plan is not persisted: regenerating is cheap
+and always reflects the latest quiz results. All four providers implement `generateStudyPlan`
+with JSON-schema structured output (Gemini `responseSchema`, the others strict
+`response_format.json_schema`), and `buildStudyPlanPrompt` is byte-identical across all four (a
+unit test asserts this). Frontend: the new "Study Plan" student nav item (`StudyPlan.jsx`, icon
+`IconCards` in `DashboardShell`'s `NAV_ICONS`) has the same 220px course-picker sidebar as
+`ChatBot.jsx`, a "Generate my study plan" / "Regenerate" button with a loading state, topic cards
+(focus note, materials to revise, quiz-score badge), and flashcards that flip with CSS 3D. Each
+flashcard is a real `<button>` with `aria-pressed`, so Enter/Space flip it.
+
+**Streaming for Groq (and OpenAI/NVIDIA).** The new `services/ai/openaiCompatStream.js` holds the
+one shared OpenAI-compatible SSE parser (`parseOpenAISse`: `data: {...}` lines, stops at
+`data: [DONE]`, skips comments and malformed frames, throws on an in-stream `error` frame, and
+yields ONLY `choices[0].delta.content`, never `reasoning` / `reasoning_content`) plus
+`streamChatCompletion`, which throws on a non-2xx response before yielding anything so
+`streamWithFailover` can still fail over. `groqProvider.js`, `openaiProvider.js` and
+`nvidiaProvider.js` each gained a small `runChatStream` (its own body: Groq keeps
+`reasoning_effort: "low"`, NVIDIA keeps `enable_thinking: false`) and `chatStream` /
+`parentChatStream`, so the student and parent chatbots now stream token by token on the Groq
+primary path too, not just on Gemini.
+
+**Chatbot "New chat".** `DELETE /api/courses/:id/chat/messages` (`authorize("student")`, enrolled
+only) deletes every `Message` in the caller's OWN `ChatSession` for that offering. The session is
+looked up by `req.user._id`, never by an id from the request, and the session document itself is
+kept, so the one-session-per-(student, course) model is unchanged. `ChatBot.jsx` has a "New chat"
+button in the header with an inline "Clear this conversation? Yes, clear / Cancel" confirm step.
+
+Tests: `tests/integration/studyPlanChat.test.js` (study-plan RBAC 403/401, the no-material 400,
+the real "AI not configured" 502, revision-mode output sanitization, weak-topic retrieval plus the
+PII check, and the clear-chat checks: only the caller's own messages are deleted, the session
+survives, and teacher and non-enrolled users get 403), `tests/unit/studyPlanFailover.test.js`
+(failover wiring for `generateStudyPlan`), and `tests/unit/openaiCompatStream.test.js` (SSE
+parsing against fake bodies: split frames, CRLF, reasoning fields ignored, `[DONE]`, error frames;
+Groq's `stream: true` request with `reasoning_effort: "low"`; and a check that the prompt is
+byte-identical across providers). No live AI smoke test was run for this work because no
+`GROQ_API_KEY` was available in that environment.
+
+---
+
 ## Sprint Plan (2 weeks each)
 
 | Sprint | Focus | Status |
