@@ -5,8 +5,8 @@ const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
  *
  * - loginLimiter / authLimiter: public credential endpoints (login,
  *   forgot/reset password).
- *   Keyed by IP, since there is no authenticated user yet. Slows down
- *   password guessing and reset-email spam.
+ *   Login is keyed per account (IP + email) with a looser per-IP cap on top;
+ *   forgot/reset are keyed by IP. Slows down password guessing and reset-email spam.
  * - aiLimiter: routes that make a paid/quota-limited AI call (chat send,
  *   parent chat send, AI quiz generation). Mounted AFTER `protect`, so it is
  *   keyed per user (falling back to IP), and one student can't use up the
@@ -60,12 +60,30 @@ const AUTH_WINDOW_MS = envInt("AUTH_RATE_LIMIT_WINDOW_MS", 15 * 60 * 1000);
 const AUTH_MAX = envInt("AUTH_RATE_LIMIT_MAX", 10);
 const AUTH_MESSAGE = "Too many attempts. Please wait a few minutes and try again.";
 
-// Login counts only FAILED attempts (a 4xx response): a whole campus lab can
-// share one NAT'd IP, and successful logins from it must never lock the next
-// student out. Guessing passwords still hits the cap.
+// Login counts only FAILED attempts (a 4xx response), in two layers:
+//  - per account (IP + email): 10 wrong passwords for one email blocks only
+//    that email from that IP. On a shared machine (an open-house demo laptop,
+//    a campus lab behind one NAT'd IP) one person's typos must never lock
+//    everyone else out.
+//  - per IP, with a much higher cap: stops one client spraying guesses across
+//    many accounts.
+// Successful logins are never counted.
+function loginAccountKey(req) {
+  const email = String(req.body?.email || "").trim().toLowerCase().slice(0, 254);
+  return `${ipKeyGenerator(req.ip)}|${email}`;
+}
+
 const loginLimiter = buildLimiter({
   windowMs: AUTH_WINDOW_MS,
   limit: AUTH_MAX,
+  message: AUTH_MESSAGE,
+  skipSuccessfulRequests: true,
+  keyGenerator: loginAccountKey,
+});
+
+const loginIpLimiter = buildLimiter({
+  windowMs: AUTH_WINDOW_MS,
+  limit: envInt("LOGIN_IP_RATE_LIMIT_MAX", 50),
   message: AUTH_MESSAGE,
   skipSuccessfulRequests: true,
 });
@@ -85,4 +103,4 @@ const aiLimiter = buildLimiter({
   keyGenerator: userOrIpKey,
 });
 
-module.exports = { loginLimiter, authLimiter, aiLimiter, buildLimiter };
+module.exports = { loginLimiter, loginIpLimiter, authLimiter, aiLimiter, buildLimiter };

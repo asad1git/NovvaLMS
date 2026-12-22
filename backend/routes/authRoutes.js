@@ -8,11 +8,11 @@ const {
   resetPassword,
 } = require("../controllers/authController");
 const { protect } = require("../middleware/authMiddleware");
-const { loginLimiter, authLimiter } = require("../middleware/rateLimitMiddleware");
+const { loginLimiter, loginIpLimiter, authLimiter } = require("../middleware/rateLimitMiddleware");
 
 const router = express.Router();
 
-router.post("/login", loginLimiter, login);
+router.post("/login", loginIpLimiter, loginLimiter, login);
 router.post("/forgot-password", authLimiter, forgotPassword);
 router.post("/reset-password", authLimiter, resetPassword);
 router.get("/me", protect, getMe);

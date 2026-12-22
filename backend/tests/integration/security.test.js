@@ -43,6 +43,20 @@ describe("Rate limiting", () => {
     });
   });
 
+  test("login: one account being locked does not lock other accounts on the same IP", async () => {
+    await makeUser("student", { email: "typo@test.local", password: "Correct#1" });
+    await makeUser("student", { email: "other@test.local", password: "Correct#2" });
+    await withLimitersOn(async () => {
+      for (let i = 0; i < 10; i += 1) {
+        await request(app).post("/api/auth/login").send({ email: "typo@test.local", password: "wrong" });
+      }
+      const blocked = await request(app).post("/api/auth/login").send({ email: "typo@test.local", password: "Correct#1" });
+      expect(blocked.status).toBe(429);
+      const other = await request(app).post("/api/auth/login").send({ email: "other@test.local", password: "Correct#2" });
+      expect(other.status).toBe(200);
+    });
+  });
+
   test("forgot-password is limited too (every request counts, since it always answers 200)", async () => {
     const log = jest.spyOn(console, "log").mockImplementation(() => {});
     await withLimitersOn(async () => {

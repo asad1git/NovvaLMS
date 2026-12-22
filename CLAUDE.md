@@ -1714,12 +1714,15 @@ or something fancier), and confirmed zero console errors throughout.
 
 
 **Security hardening, post-backlog: rate limiting, helmet, forced first-login password change.**
-`middleware/rateLimitMiddleware.js` (`express-rate-limit`) adds three limiters, all returning the
+`middleware/rateLimitMiddleware.js` (`express-rate-limit`) adds four limiters, all returning the
 standard `{ success: false, message }` with a 429. `loginLimiter` (`POST /api/auth/login`) and
-`authLimiter` (forgot/reset password) are per-IP, 10 per 15 min by default
+`authLimiter` (forgot/reset password) allow 10 per 15 min by default
 (`AUTH_RATE_LIMIT_MAX` / `AUTH_RATE_LIMIT_WINDOW_MS`). Login counts only *failed* attempts
-(`skipSuccessfulRequests`), because a whole campus lab can share one NAT'd IP and successful logins
-must never lock the next student out. Forgot/reset count every request, since forgot-password always
+(`skipSuccessfulRequests`) and is keyed **per account (IP + email)**, with a looser per-IP cap on top
+(`loginIpLimiter`, `LOGIN_IP_RATE_LIMIT_MAX`, default 50). The first version keyed login by IP alone;
+live testing showed that 10 wrong passwords then blocked even the *correct* password for every account
+on that machine for 15 minutes, which on a shared demo laptop or a NAT'd campus lab locks everyone out
+because of one person's typos. Forgot/reset are per-IP. Forgot/reset count every request, since forgot-password always
 answers 200 and would otherwise never trip. `aiLimiter` sits after `protect` on the three AI-cost
 routes (student chat send, parent chat send, AI quiz generation) and is keyed **per user**, 20/min by
 default (`AI_RATE_LIMIT_MAX` / `AI_RATE_LIMIT_WINDOW_MS`), so one account can't burn the whole Gemini
