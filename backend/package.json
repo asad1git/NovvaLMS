@@ -11,7 +11,8 @@
     "test": "jest --runInBand",
     "test:unit": "jest --runInBand tests/unit",
     "test:integration": "jest --runInBand tests/integration",
-    "test:live": "jest --runInBand tests/live --testPathIgnorePatterns=/node_modules/"
+    "test:live": "jest --runInBand tests/live --testPathIgnorePatterns=/node_modules/",
+    "demo": "node scripts/seedDemo.js --yes && node server.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

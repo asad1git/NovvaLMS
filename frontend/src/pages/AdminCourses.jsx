@@ -536,9 +536,9 @@ export default function AdminCourses() {
                 </div>
                 <div className="text-[11px] text-text-muted flex items-center gap-1.5">
                   Teacher: {o.teacher?.name || "—"}
-                  {o.term?.name && (
+                  {(o.termName || o.term?.name) && (
                     <span className="inline-flex items-center gap-0.5">
-                      <IconCalendarStats size={12} /> {o.term.name}
+                      <IconCalendarStats size={12} /> {o.termName || o.term?.name}
                     </span>
                   )}
                   {o.capacity !== undefined && (

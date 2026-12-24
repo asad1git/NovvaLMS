@@ -5,8 +5,10 @@ let transporter = null;
 function getTransporter() {
   if (transporter) return transporter;
 
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    return null; // not configured yet — caller should handle gracefully
+  // EMAIL_DISABLED=true forces console-only mode even when SMTP is configured,
+  // e.g. for a live demo where visitors create accounts with made-up addresses.
+  if (process.env.EMAIL_DISABLED === "true" || !process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    return null; // not configured (or deliberately off) — caller should handle gracefully
   }
 
   const port = Number(process.env.EMAIL_PORT) || 465;

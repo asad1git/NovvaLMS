@@ -1951,6 +1951,19 @@ into view, prefills the title from the material name when empty, and shows "N qu
 review below". Drafts are merged like question-bank copies (replace an untouched blank question,
 otherwise append) instead of overwriting questions the teacher already typed.
 
+**Open-house readiness (local demo on one laptop).** `npm run demo` (backend) reseeds the local DB
+via `scripts/seedDemo.js --yes` and then starts the server, so one command gives a clean demo and,
+because the rate limiters are in memory, also clears any login lockout (stop the running server
+first). `EMAIL_DISABLED=true` in `.env` makes `utils/sendEmail.js` log emails to the console even
+when SMTP is configured, so visitors creating accounts with made-up addresses never send real mail
+or burn the Brevo quota. The seeded admin is now "System Admin". Inter is bundled through
+`@fontsource-variable/inter` (imported in `main.jsx`, `fontFamily.sans` starts with
+"Inter Variable") instead of the Google Fonts `<link>`, so the UI looks the same offline; AI
+features still need internet. Fixed `AdminCourses.jsx` showing no term name on offerings (it read
+`o.term.name`, but `term` is a plain id; it now uses the flattened `termName`). Live browser check:
+a teacher built a quiz from the question bank with both shuffle flags on, published it, and two
+students got the same questions in different orders, with correct scoring and review highlighting.
+
 ---
 
 ## Sprint Plan (2 weeks each)

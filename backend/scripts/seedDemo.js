@@ -194,7 +194,7 @@ async function main() {
   };
   const dept = await Department.create({ name: "Computer Science", code: "CS" });
 
-  const admin = await mk("Prof. Khizer Hayat", "admin@ucp.edu.pk", "admin");
+  const admin = await mk("System Admin", "admin@ucp.edu.pk", "admin");
   const ayesha = await mk("Dr. Ayesha Khan", "ayesha.khan@ucp.edu.pk", "teacher");
   const sana = await mk("Prof. Sana Malik", "sana.malik@ucp.edu.pk", "teacher");
   const registrar = await mk("Kamran Ali", "registrar@ucp.edu.pk", "registrar");
