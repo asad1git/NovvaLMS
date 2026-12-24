@@ -1964,6 +1964,18 @@ features still need internet. Fixed `AdminCourses.jsx` showing no term name on o
 a teacher built a quiz from the question bank with both shuffle flags on, published it, and two
 students got the same questions in different orders, with correct scoring and review highlighting.
 
+**Teachers can change or extend deadlines.** New `PUT /api/assignments/:id` (Admin/owning Teacher
+via `assertCourseManager`) edits `dueDate` (plus optional `title`/`description`). A deadline change
+re-evaluates every existing submission's `isLate` against the NEW deadline (an extension clears the
+flag for anyone who submitted before it; moving it earlier sets it again) and notifies every
+enrolled student with the new `deadline_changed` Notification type; saving the same deadline sends
+nothing. `quizController.updateQuizSettings` sends the same notification when a **published** quiz's
+`availableUntil` changes (drafts stay silent). Frontend: a "Change deadline" calendar `IconButton`
+on each assignment in `TeacherCourses.jsx` opens `components/DeadlineEditor.jsx` (datetime picker
+plus +1 day / +3 days / +1 week, which extend from the current deadline or from now if it has
+passed). Quiz close times were already editable through the existing quiz settings modal. Covered
+by `tests/integration/assignmentDeadline.test.js`.
+
 ---
 
 ## Sprint Plan (2 weeks each)

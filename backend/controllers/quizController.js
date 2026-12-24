@@ -317,8 +317,28 @@ const updateQuizSettings = asyncHandler(async (req, res) => {
   const nextUntil = settings.availableUntil !== undefined ? settings.availableUntil : quiz.availableUntil;
   assertWindowOrder(res, nextFrom, nextUntil);
 
+  const previousUntil = quiz.availableUntil ? new Date(quiz.availableUntil).getTime() : null;
   Object.assign(quiz, settings);
   await quiz.save();
+
+  // A published quiz's deadline moving is something students need to know about.
+  const nextUntilMs = quiz.availableUntil ? new Date(quiz.availableUntil).getTime() : null;
+  if (quiz.isPublished && settings.availableUntil !== undefined && nextUntilMs !== previousUntil) {
+    const [enrollments, populated] = await Promise.all([
+      Enrollment.find({ courseOffering: offering._id }).select("student"),
+      CourseOffering.findById(offering._id).populate("course", "title"),
+    ]);
+    await notifyUsers(
+      enrollments.map((e) => e.student),
+      {
+        type: "deadline_changed",
+        title: `Deadline updated: "${quiz.title}"`,
+        message: quiz.availableUntil
+          ? `"${quiz.title}" in ${populated.course.title} now closes ${new Date(quiz.availableUntil).toLocaleString()}.`
+          : `"${quiz.title}" in ${populated.course.title} no longer has a closing time.`,
+      }
+    );
+  }
   res.status(200).json({ success: true, data: quiz });
 });
 

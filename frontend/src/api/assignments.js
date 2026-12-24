@@ -52,3 +52,9 @@ export function downloadSubmissionFile(submissionId, fileName) {
 export function gradeSubmission(submissionId, score, feedback) {
   return api.put(`/assignments/submissions/${submissionId}`, { score, feedback }).then((r) => r.data.data);
 }
+
+// Edit an assignment's deadline (and optionally title/description). Returns
+// { assignment, deadlineChanged, lateRecomputed }.
+export function updateAssignment(assignmentId, fields) {
+  return api.put(`/assignments/${assignmentId}`, fields).then((r) => r.data.data);
+}

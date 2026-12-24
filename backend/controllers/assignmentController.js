@@ -169,6 +169,68 @@ const createAssignment = asyncHandler(async (req, res) => {
 });
 
 /**
+ * PUT /api/assignments/:id (Admin or the course's Teacher)
+ * Edits an assignment's deadline (and optionally its title/description).
+ * Extending or moving the deadline re-evaluates every existing submission's
+ * `isLate` against the NEW deadline: a student who submitted after the old
+ * deadline but before the new one is no longer marked late, which is what an
+ * extension means. Every enrolled student is notified of a deadline change.
+ */
+const updateAssignment = asyncHandler(async (req, res) => {
+  const assignment = await Assignment.findById(req.params.id);
+  if (!assignment) {
+    res.status(404);
+    throw new Error("Assignment not found");
+  }
+  const offering = await CourseOffering.findById(assignment.courseOffering).populate("course", "title");
+  assertCourseManager(req.user, res, offering);
+
+  const { title, description, dueDate } = req.body;
+  if (title !== undefined) {
+    if (!String(title).trim()) {
+      res.status(400);
+      throw new Error("Title cannot be empty");
+    }
+    assignment.title = String(title).trim();
+  }
+  if (description !== undefined) assignment.description = String(description);
+
+  let deadlineChanged = false;
+  let lateRecomputed = 0;
+  if (dueDate !== undefined) {
+    const next = new Date(dueDate);
+    if (!dueDate || Number.isNaN(next.getTime())) {
+      res.status(400);
+      throw new Error("dueDate must be a valid date");
+    }
+    deadlineChanged = next.getTime() !== new Date(assignment.dueDate).getTime();
+    assignment.dueDate = next;
+  }
+  await assignment.save();
+
+  if (deadlineChanged) {
+    const submissions = await AssignmentSubmission.find({ assignment: assignment._id }).select("submittedAt isLate");
+    const flips = submissions.filter((sub) => (sub.submittedAt > assignment.dueDate) !== sub.isLate);
+    await Promise.all(
+      flips.map((sub) => AssignmentSubmission.updateOne({ _id: sub._id }, { isLate: sub.submittedAt > assignment.dueDate }))
+    );
+    lateRecomputed = flips.length;
+
+    const enrollments = await Enrollment.find({ courseOffering: offering._id }).select("student");
+    await notifyUsers(
+      enrollments.map((e) => e.student),
+      {
+        type: "deadline_changed",
+        title: `Deadline updated: "${assignment.title}"`,
+        message: `The deadline for "${assignment.title}" in ${offering.course.title} is now ${new Date(assignment.dueDate).toLocaleString()}.`,
+      }
+    );
+  }
+
+  res.status(200).json({ success: true, data: { assignment, deadlineChanged, lateRecomputed } });
+});
+
+/**
  * GET /api/courses/:id/assignments — :id is a CourseOffering id. Same
  * envelope shape regardless of role ({ assignments }), role-appropriate
  * contents per entry, matching attendanceController.listSessions' own
@@ -405,6 +467,7 @@ const gradeSubmission = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  updateAssignment,
   createAssignment,
   getAssignmentsForCourse,
   downloadAssignmentFile,

@@ -18,6 +18,7 @@ const notificationSchema = new mongoose.Schema(
           "assignment_posted",
           "assignment_graded",
           "announcement_posted",
+          "deadline_changed",
         ],
         message: "Invalid notification type",
       },

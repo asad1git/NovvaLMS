@@ -18,6 +18,7 @@ import {
   IconSend,
   IconPlus,
   IconCalendarPlus,
+  IconCalendarTime,
   IconSettings,
   IconDatabase,
 } from "@tabler/icons-react";
@@ -47,6 +48,7 @@ import { Card, Button, IconButton, Badge, EmptyState, LoadingState, CourseCard, 
 import TeacherCourseAnalytics from "../components/TeacherCourseAnalytics";
 import TermGroupedCourseGrid from "../components/TermGroupedCourseGrid";
 import CourseAnnouncements from "../components/CourseAnnouncements";
+import DeadlineEditor from "../components/DeadlineEditor";
 import QuizSettingsFields from "../components/quiz/QuizSettingsFields";
 import QuizSettingsModal from "../components/quiz/QuizSettingsModal";
 import QuestionBankPicker from "../components/quiz/QuestionBankPicker";
@@ -109,6 +111,8 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
   const [quizzes, setQuizzes] = useState([]);
   const [showQuizForm, setShowQuizForm] = useState(false);
   const [quizTitle, setQuizTitle] = useState("");
+  const [deadlineAssignment, setDeadlineAssignment] = useState(null);
+  const [deadlineNotice, setDeadlineNotice] = useState("");
   const [generateNotice, setGenerateNotice] = useState("");
   const quizFormRef = useRef(null);
   const [quizDuration, setQuizDuration] = useState(30);
@@ -954,6 +958,27 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
                 <SearchInput value={assignmentSearch} onChange={setAssignmentSearch} placeholder="Search assignments…" className="w-56" />
               </div>
             )}
+            {deadlineNotice && (
+              <div className="mb-3 bg-badge-green-bg text-badge-green-text text-xs rounded-input px-3 py-2 animate-[fadeIn_0.15s_ease-in]">
+                {deadlineNotice}
+              </div>
+            )}
+            {deadlineAssignment && (
+              <DeadlineEditor
+                assignment={deadlineAssignment}
+                onClose={() => setDeadlineAssignment(null)}
+                onSaved={async ({ assignment, deadlineChanged, lateRecomputed }) => {
+                  setAssignments(await listAssignments(selectedCourse._id));
+                  if (deadlineChanged) {
+                    setDeadlineNotice(
+                      `Deadline for "${assignment.title}" is now ${new Date(assignment.dueDate).toLocaleString()}. ` +
+                        "Students have been notified" +
+                        (lateRecomputed ? `, and ${lateRecomputed} submission${lateRecomputed === 1 ? "" : "s"} had the late flag updated.` : ".")
+                    );
+                  }
+                }}
+              />
+            )}
             {assignments.length === 0 ? (
               <EmptyState icon="📋" title="No assignments posted yet." />
             ) : filteredAssignments.length === 0 ? (
@@ -973,6 +998,16 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
+                      <IconButton
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeadlineNotice("");
+                          setDeadlineAssignment(a);
+                        }}
+                        title="Change deadline"
+                      >
+                        <IconCalendarTime size={15} />
+                      </IconButton>
                       <Badge variant="blue">
                         {a.submissionStats.submittedCount}/{a.submissionStats.totalEnrolled} submitted
                       </Badge>
