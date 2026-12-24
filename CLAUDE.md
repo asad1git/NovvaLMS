@@ -1944,6 +1944,13 @@ Groq's `stream: true` request with `reasoning_effort: "low"`; and a check that t
 byte-identical across providers). No live AI smoke test was run for this work because no
 `GROQ_API_KEY` was available in that environment.
 
+**Fixed: "Generate with AI" looked like it did nothing (user-reported).** `handleGenerate` in
+`TeacherCourses.jsx` put the drafted questions into the New Quiz form's state, but that form stays
+closed until "New Quiz" is clicked, so the drafts were invisible. It now opens the form, scrolls it
+into view, prefills the title from the material name when empty, and shows "N questions generated,
+review below". Drafts are merged like question-bank copies (replace an untouched blank question,
+otherwise append) instead of overwriting questions the teacher already typed.
+
 ---
 
 ## Sprint Plan (2 weeks each)

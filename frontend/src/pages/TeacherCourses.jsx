@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   IconArrowLeft,
   IconFolderOpen,
@@ -109,6 +109,8 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
   const [quizzes, setQuizzes] = useState([]);
   const [showQuizForm, setShowQuizForm] = useState(false);
   const [quizTitle, setQuizTitle] = useState("");
+  const [generateNotice, setGenerateNotice] = useState("");
+  const quizFormRef = useRef(null);
   const [quizDuration, setQuizDuration] = useState(30);
   const [questions, setQuestions] = useState([BLANK_QUESTION()]);
   const [creatingQuiz, setCreatingQuiz] = useState(false);
@@ -403,6 +405,7 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
       setQuestions([BLANK_QUESTION()]);
       setQuizSettings(BLANK_QUIZ_SETTINGS());
       setShowQuizForm(false);
+      setGenerateNotice("");
       setQuizzes(await listQuizzesForCourse(selectedCourse._id));
     } catch (err) {
       setError(err.response?.data?.message || "Failed to create quiz");
@@ -414,6 +417,7 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
   async function handleGenerate() {
     if (!generateMaterialId) return;
     setError("");
+    setGenerateNotice("");
     setGenerating(true);
     try {
       const drafted = await generateQuizQuestions(
@@ -422,7 +426,28 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
         Number(generateNumQuestions),
         generateIncludeSubjective
       );
-      setQuestions(drafted.map((q) => ({ ...q, maxScore: q.maxScore || 1 })));
+      const generated = drafted.map((q) => ({ ...q, maxScore: q.maxScore || 1 }));
+      if (generated.length === 0) {
+        setError("The AI did not return any questions. Try again, or pick a different material.");
+        return;
+      }
+      // Same merge rule as the question bank: replace an untouched blank first
+      // question, otherwise append, so questions the teacher already typed survive.
+      setQuestions((qs) => {
+        const untouched = qs.length === 1 && !qs[0].text.trim();
+        return untouched ? generated : [...qs, ...generated];
+      });
+      if (!quizTitle.trim()) {
+        const material = materials.find((m) => m._id === generateMaterialId);
+        if (material) setQuizTitle(`Quiz: ${material.title}`);
+      }
+      // The drafts live in the New Quiz form, so open it and bring it into view;
+      // before this, the form stayed closed and the generated questions looked lost.
+      setShowQuizForm(true);
+      setGenerateNotice(
+        `${generated.length} question${generated.length === 1 ? "" : "s"} generated. Review and edit them below, then create the quiz.`
+      );
+      setTimeout(() => quizFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     } catch (err) {
       setError(err.response?.data?.message || "AI quiz generation failed");
     } finally {
@@ -1040,7 +1065,10 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
               <Button
                 size="sm"
                 variant={showQuizForm ? "secondary" : "primary"}
-                onClick={() => setShowQuizForm((v) => !v)}
+                onClick={() => {
+                  setShowQuizForm((v) => !v);
+                  setGenerateNotice("");
+                }}
               >
                 {!showQuizForm && <IconPlus size={14} />}
                 {showQuizForm ? "Cancel" : "New Quiz"}
@@ -1048,7 +1076,17 @@ export default function TeacherCourses({ initialCourseId, onCourseOpened } = {})
             </div>
 
             {showQuizForm && (
-              <form onSubmit={handleCreateQuiz} className="border border-line rounded-card p-3.5 mb-4 space-y-3 animate-[fadeIn_0.15s_ease-in]">
+              <form
+                ref={quizFormRef}
+                onSubmit={handleCreateQuiz}
+                className="border border-line rounded-card p-3.5 mb-4 space-y-3 animate-[fadeIn_0.15s_ease-in] scroll-mt-4"
+              >
+                {generateNotice && (
+                  <div className="flex items-center gap-2 bg-badge-green-bg text-badge-green-text text-xs rounded-input px-3 py-2">
+                    <IconSparkles size={14} />
+                    {generateNotice}
+                  </div>
+                )}
                 <div className="flex gap-2">
                   <input
                     className={`flex-1 ${inputClass}`}
