@@ -3,12 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Button } from "../components/ui";
 import {
-  IconSchool,
-  IconBrain,
-  IconChartLine,
-  IconRobot,
-  IconShieldHalf,
-  IconCertificate,
   IconMail,
   IconLock,
   IconEye,
@@ -55,61 +49,16 @@ export default function Login() {
 
   return (
     <div className="h-screen flex overflow-hidden bg-bg-page">
-      {/* Left branding panel */}
-      <div className="hidden md:flex w-[44%] bg-navy flex-col justify-between px-11 pt-11 pb-9 relative overflow-hidden flex-shrink-0">
-        <div
-          className="absolute rounded-full border border-white/[0.055] pointer-events-none"
-          style={{ width: 480, height: 480, top: -160, right: -140 }}
-        />
-        <div
-          className="absolute rounded-full border border-white/[0.055] pointer-events-none"
-          style={{ width: 320, height: 320, bottom: -100, left: -80 }}
-        />
-
-        <div className="flex items-center gap-3.5 relative z-10">
-          <NovvaLogo size={48} onDark />
-          <div>
-            <div className="text-xl font-bold text-white">Novva LMS</div>
-            <div className="text-[11px] text-white/45 uppercase tracking-wide mt-0.5">
-              University of Central Punjab
-            </div>
-          </div>
-        </div>
-
-        <div className="flex-1 flex flex-col justify-center relative z-10 py-12">
-          <h2 className="text-[34px] font-bold text-white leading-tight mb-3.5">
-            Learn Smarter,
-            <br />
-            Not Harder.
-          </h2>
-          <p className="text-sm text-white/[0.58] leading-[1.7] mb-10 max-w-[340px]">
-            An AI-powered learning platform that personalises your experience with smart quizzes,
-            instant feedback, and deep analytics.
-          </p>
-
-          <div className="flex flex-col gap-5">
-            <Feature icon={IconBrain} title="RAG-Based AI Chatbot" desc="Ask questions sourced from your actual course materials" />
-            <Feature icon={IconChartLine} title="Performance Analytics" desc="Visual charts, weak topic detection, and study tips" />
-            <Feature icon={IconRobot} title="AI-Generated Quizzes" desc="Auto-graded MCQ & subjective assessments from lectures" />
-          </div>
-        </div>
-
-        <div className="relative z-10">
-          <div className="flex gap-2 mb-3.5">
-            <RolePill icon={IconShieldHalf} label="Admin" />
-            <RolePill icon={IconSchool} label="Teacher" />
-            <RolePill icon={IconCertificate} label="Student" />
-          </div>
-          <div className="text-[11px] text-white/[0.28]">
-            © 2026 Novva LMS · BS Software Engineering Final Year Project
-          </div>
-        </div>
+      {/* Left half: just the brand mark, large and centred */}
+      <div className="hidden md:flex w-1/2 bg-navy items-center justify-center flex-shrink-0">
+        <NovvaLogo size={280} onDark className="w-[46%] max-w-[300px] h-auto drop-shadow-2xl" />
       </div>
 
       {/* Right form panel */}
       <div className="flex-1 flex items-center justify-center px-6 md:px-12 overflow-y-auto">
         <div className="w-full max-w-[380px]">
           <div className="mb-[30px]">
+            <NovvaLogo size={44} className="md:hidden mb-5" />
             <h1 className="text-[26px] font-bold text-text-main mb-1.5">Welcome back 👋</h1>
             <p className="text-sm text-text-muted">Sign in to your Novva LMS account to continue</p>
           </div>
@@ -196,25 +145,3 @@ export default function Login() {
   );
 }
 
-function Feature({ icon: Icon, title, desc }) {
-  return (
-    <div className="flex items-start gap-3.5">
-      <div className="w-[38px] h-[38px] flex-shrink-0 bg-navy-light/[0.22] rounded-[9px] flex items-center justify-center">
-        <Icon size={18} stroke={1.9} className="text-[#7ab8e0]" />
-      </div>
-      <div>
-        <strong className="block text-[13px] font-semibold text-white mb-0.5">{title}</strong>
-        <span className="text-xs text-white/[0.48] leading-[1.5]">{desc}</span>
-      </div>
-    </div>
-  );
-}
-
-function RolePill({ icon: Icon, label }) {
-  return (
-    <span className="flex items-center gap-1.5 text-[11px] font-medium text-white/55 bg-white/[0.07] border border-white/[0.11] rounded-full px-3.5 py-1">
-      <Icon size={13} stroke={2} />
-      {label}
-    </span>
-  );
-}
