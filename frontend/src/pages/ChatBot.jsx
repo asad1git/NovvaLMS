@@ -63,6 +63,7 @@ export default function ChatBot() {
   const [clearing, setClearing] = useState(false);
 
   const bottomRef = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(() => {
     (async () => {
@@ -92,8 +93,13 @@ export default function ChatBot() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, sending, streamingText]);
 
+  // Put the cursor in the box when the page opens and whenever the student picks a course.
+  useEffect(() => {
+    if (courseId) requestAnimationFrame(() => inputRef.current?.focus());
+  }, [courseId]);
+
   async function doSend(question) {
-    if (!question.trim() || !courseId) return;
+    if (sending || !question.trim() || !courseId) return;
     setDraft("");
     setSending(true);
     setError("");
@@ -124,6 +130,8 @@ export default function ChatBot() {
       setDraft(question);
     } finally {
       setSending(false);
+      // Hand the cursor back so the student can type the next question straight away.
+      requestAnimationFrame(() => inputRef.current?.focus());
     }
   }
 
@@ -349,12 +357,16 @@ export default function ChatBot() {
 
         <form onSubmit={handleSend} className="px-[22px] py-3.5 bg-white border-t border-line flex-shrink-0">
           <div className="flex items-end gap-2.5">
+            {/* Not disabled while a reply streams: a disabled input loses focus, which
+                forced a click back into the box after every message. Sending twice is
+                still blocked by the disabled button and the guard in doSend. */}
             <input
+              ref={inputRef}
               className="flex-1 h-11 px-4 pr-4 border-[1.5px] border-line rounded-full text-[13.5px] text-text-main bg-[#fafbfc] outline-none transition-[border-color,box-shadow,background] duration-150 focus:border-navy-light focus:bg-white focus:ring-[3px] focus:ring-navy-light/10 placeholder:text-[#bdc5cf]"
               placeholder="Ask anything about your course material…"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              disabled={sending || !courseId}
+              disabled={!courseId}
             />
             <button
               type="submit"
