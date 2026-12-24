@@ -227,18 +227,19 @@ export default function Analytics() {
                         <div className="w-[130px] flex-shrink-0 text-xs font-medium text-text-main truncate" title={t.topic}>
                           {t.topic}
                         </div>
-                        <div className="flex-1 h-3 bg-[#e9ecef] rounded-full overflow-visible relative">
+                        <div className="flex-1 min-w-0 h-3 bg-[#e9ecef] rounded-full overflow-hidden">
                           <div
                             className="h-full rounded-full transition-[width] duration-500 ease-out"
                             style={{ width: `${Math.min(100, t.percentage)}%`, background: barColor(t.percentage) }}
                           />
-                          <span
-                            className="absolute -right-9 top-1/2 -translate-y-1/2 text-[11px] font-bold whitespace-nowrap"
-                            style={{ color: valueColor(t.percentage) }}
-                          >
-                            {t.percentage}%
-                          </span>
                         </div>
+                        {/* Own fixed-width column, so the value can never run past the card edge. */}
+                        <span
+                          className="w-12 flex-shrink-0 text-right text-[11px] font-bold whitespace-nowrap tabular-nums"
+                          style={{ color: valueColor(t.percentage) }}
+                        >
+                          {t.percentage}%
+                        </span>
                       </div>
                     ))}
                   </div>
