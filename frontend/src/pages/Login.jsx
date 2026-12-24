@@ -49,9 +49,18 @@ export default function Login() {
 
   return (
     <div className="h-screen flex overflow-hidden bg-bg-page">
-      {/* Left half: just the brand mark, large and centred */}
-      <div className="hidden md:flex w-1/2 bg-navy items-center justify-center flex-shrink-0">
-        <NovvaLogo size={280} onDark className="w-[46%] max-w-[300px] h-auto drop-shadow-2xl" />
+      {/* Left half IS the brand mark: the navy panel plays the logo's tile, and the
+          tilted N fills it, its stems running off the panel's top and bottom edges
+          exactly like the stems run off the tile in the small logo. Same geometry as
+          components/ui/NovvaLogo.jsx; "slice" scales it to cover any panel shape. */}
+      <div className="hidden md:block w-1/2 bg-navy flex-shrink-0 overflow-hidden" aria-hidden="true">
+        <svg viewBox="0 0 512 512" preserveAspectRatio="xMidYMid slice" className="w-full h-full block">
+          <g transform="translate(256 256) skewX(-14) translate(-256 -256)">
+            <rect x="132" y="126" width="74" height="500" fill="#FFFFFF" />
+            <rect x="306" y="-114" width="74" height="500" fill="#FFFFFF" />
+            <polygon points="132,126 206,126 380,386 306,386" fill="#CADCFC" />
+          </g>
+        </svg>
       </div>
 
       {/* Right form panel */}
