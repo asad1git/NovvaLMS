@@ -15,7 +15,6 @@ import {
   IconReceipt2,
   IconCash,
   IconLogout,
-  IconSchool,
   IconMenu2,
   IconX,
   IconFileCertificate,
@@ -29,6 +28,7 @@ import {
   IconCards,
 } from "@tabler/icons-react";
 import NotificationBell from "./NotificationBell";
+import NovvaLogo from "./ui/NovvaLogo";
 
 // Exact spec from design-system/*.html's .sb-brand / .nav-link / .topbar —
 // icon lookup keyed by label so every DashboardShell caller (which only
@@ -119,9 +119,7 @@ export default function DashboardShell({ role, navItems, activeNav, onNavClick, 
         }`}
       >
         <div className="flex items-center gap-2.5 px-4 pt-[18px] pb-4 border-b border-white/[0.08]">
-          <div className="w-9 h-9 bg-navy-light rounded-lg flex items-center justify-center flex-shrink-0">
-            <IconSchool size={19} stroke={2} className="text-white" />
-          </div>
+          <NovvaLogo size={36} onDark />
           <div className="min-w-0">
             <div className="text-sm font-bold text-white leading-tight">Novva LMS</div>
             <div className="text-[11px] text-white/[0.42]">{role}</div>

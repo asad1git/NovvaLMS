@@ -16,6 +16,7 @@ import {
   IconAlertCircle,
   IconLogin2,
 } from "@tabler/icons-react";
+import NovvaLogo from "../components/ui/NovvaLogo";
 
 const inputClass =
   "w-full pl-10 pr-10 py-[11px] text-sm border-[1.5px] border-line rounded-input bg-[#fafbfc] text-text-main " +
@@ -66,9 +67,7 @@ export default function Login() {
         />
 
         <div className="flex items-center gap-3.5 relative z-10">
-          <div className="w-12 h-12 bg-navy-light rounded-xl flex items-center justify-center flex-shrink-0">
-            <IconSchool size={24} stroke={2} className="text-white" />
-          </div>
+          <NovvaLogo size={48} onDark />
           <div>
             <div className="text-xl font-bold text-white">Novva LMS</div>
             <div className="text-[11px] text-white/45 uppercase tracking-wide mt-0.5">

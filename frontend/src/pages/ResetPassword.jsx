@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { IconSchool, IconAlertCircle } from "@tabler/icons-react";
+import { IconAlertCircle } from "@tabler/icons-react";
 import { resetPassword } from "../api/auth";
 import { Button } from "../components/ui";
+import NovvaLogo from "../components/ui/NovvaLogo";
 
 const inputClass =
   "w-full text-sm px-3 py-2 border-[1.5px] border-line rounded-input transition-colors duration-150 " +
@@ -56,9 +57,7 @@ export default function ResetPassword() {
     >
       <div className="w-full max-w-sm bg-white rounded-card border border-line shadow-card-hover px-8 py-10">
         <div className="flex items-center justify-center gap-2 mb-1">
-          <div className="w-9 h-9 bg-navy-light rounded-lg flex items-center justify-center shadow-md">
-            <IconSchool size={18} className="text-white" />
-          </div>
+          <NovvaLogo size={36} className="drop-shadow-md" />
           <span className="text-xl font-medium text-text-main tracking-tight">Novva LMS</span>
         </div>
         <p className="text-xs text-text-muted text-center mb-7">Choose a new password</p>

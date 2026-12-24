@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Novva icon 1: Edge Cut</title>
+  <defs><clipPath id="tile"><rect width="512" height="512" rx="116"/></clipPath></defs>
+  <rect width="512" height="512" rx="116" fill="#1F3864"/>
+  <g clip-path="url(#tile)">
+    <g transform="translate(256 256) skewX(-14) translate(-256 -256)">
+      <!-- left stem runs off the bottom edge, right stem off the top edge -->
+      <rect x="132" y="126" width="74" height="430" fill="#FFFFFF"/>
+      <rect x="306" y="-44" width="74" height="430" fill="#FFFFFF"/>
+      <polygon points="132,126 206,126 380,386 306,386" fill="#CADCFC"/>
+    </g>
+  </g>
+</svg>

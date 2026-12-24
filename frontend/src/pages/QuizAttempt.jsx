@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
-  IconSchool,
   IconClock,
   IconSend,
   IconArrowLeft,
@@ -20,6 +19,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { getQuiz, startOrResumeAttempt, autosaveAnswer, submitAttempt, getAttemptReview } from "../api/quizzes";
 import { LoadingState } from "../components/ui";
+import NovvaLogo from "../components/ui/NovvaLogo";
 
 function formatTime(ms) {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -387,9 +387,7 @@ export default function QuizAttempt() {
       {/* Top bar */}
       <div className="h-[60px] flex-shrink-0 bg-white border-b border-line flex items-center justify-between px-6 shadow-[0_1px_4px_rgba(0,0,0,0.06)] z-10">
         <div className="flex items-center gap-3.5">
-          <div className="w-8 h-8 bg-navy-light rounded-[7px] flex items-center justify-center flex-shrink-0">
-            <IconSchool size={16} className="text-white" />
-          </div>
+          <NovvaLogo size={32} />
           <div>
             <div className="text-[16px] font-bold text-navy leading-tight">{quiz.title}</div>
             <div className="text-xs text-text-muted mt-0.5">{quiz.durationMinutes} min</div>
