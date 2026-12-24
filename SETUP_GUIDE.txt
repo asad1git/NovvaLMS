@@ -1,0 +1,357 @@
+=====================================================================
+  NOVVA LMS - SETUP AND RUN GUIDE
+  AI-Powered Learning Management System (FYP Group S26SE010, UCP)
+=====================================================================
+
+This guide takes you from the zip file to a running project on your own
+laptop, with demo data you can log in with and test. Follow the steps in
+order. Commands are for Windows (Command Prompt / PowerShell); Mac/Linux
+notes are given where they differ.
+
+Total time: about 30-45 minutes the first time.
+
+
+---------------------------------------------------------------------
+ WHAT THE PROJECT IS (1 minute read)
+---------------------------------------------------------------------
+
+Two apps that run side by side:
+
+  backend/   Node.js + Express API, MongoDB database     -> port 5000
+  frontend/  React + Vite + Tailwind web app             -> port 5173
+
+You open the frontend in the browser; it talks to the backend; the
+backend talks to MongoDB and to the AI services (Groq / NVIDIA / Gemini).
+
+Important files:
+  CLAUDE.md               Full technical history of the project: every
+                          feature, design decision and fixed bug. Read this
+                          before changing code.
+  backend/.env.example    Template for the backend settings file.
+  backend/scripts/seedDemo.js   Creates the demo data.
+  docs/                   FYP documents, diagrams, posters, logo files.
+
+
+---------------------------------------------------------------------
+ STEP 1 - INSTALL THE TOOLS (once)
+---------------------------------------------------------------------
+
+1) Node.js 20 or 22 (LTS)
+   Download: https://nodejs.org  (choose the LTS installer)
+   Check it worked (open a NEW terminal):
+       node -v      -> should print v20.x or v22.x
+       npm -v       -> should print a version number
+
+2) MongoDB Community Server (the database)
+   Download: https://www.mongodb.com/try/download/community
+   - Windows: run the .msi, choose "Complete", and keep
+     "Install MongoDB as a Service" ticked. It then starts automatically
+     every time Windows starts.
+   - Mac (Homebrew):  brew tap mongodb/brew
+                      brew install mongodb-community
+                      brew services start mongodb-community
+   Optional but handy: MongoDB Compass (a GUI to look inside the database);
+   it is offered during the Windows install.
+
+   Check MongoDB is running:
+   - Windows: open "Services", find "MongoDB Server" -> Status: Running
+   - Or open Compass and connect to  mongodb://127.0.0.1:27017
+
+   (Alternative: instead of installing MongoDB you can use a free MongoDB
+   Atlas cloud cluster and put its connection string in MONGODB_URI in
+   Step 4. Local MongoDB is simpler for testing.)
+
+3) A code editor: VS Code (https://code.visualstudio.com) is recommended.
+
+4) Google Chrome or Edge (any modern browser works).
+
+
+---------------------------------------------------------------------
+ STEP 2 - UNZIP THE PROJECT
+---------------------------------------------------------------------
+
+1) Unzip to a simple path WITHOUT special characters, for example:
+       C:\projects\novva-lms
+2) Open that folder in VS Code (File > Open Folder).
+3) Open a terminal in VS Code (Terminal > New Terminal).
+
+If the zip contains "node_modules" folders inside backend/ or frontend/,
+delete them: they were installed on another computer. Step 3 reinstalls
+them properly for your laptop.
+
+
+---------------------------------------------------------------------
+ STEP 3 - INSTALL THE PROJECT LIBRARIES (once)
+---------------------------------------------------------------------
+
+In the terminal, from the project folder:
+
+    cd backend
+    npm install
+    cd ..\frontend
+    npm install
+    cd ..
+
+(Mac/Linux: use  cd ../frontend  instead of  cd ..\frontend)
+
+This downloads all libraries; it can take a few minutes. Warnings are
+fine; it should end without "ERR!" lines.
+
+
+---------------------------------------------------------------------
+ STEP 4 - CREATE THE BACKEND SETTINGS FILE (.env)
+---------------------------------------------------------------------
+
+The backend reads its settings and secret keys from  backend\.env
+
+1) Make a copy of  backend\.env.example  and name the copy  .env
+   (in the same backend folder).
+       Windows:  copy backend\.env.example backend\.env
+       Mac:      cp backend/.env.example backend/.env
+
+2) Open backend\.env and set these values:
+
+   MONGODB_URI   Leave as  mongodb://127.0.0.1:27017/novva-lms
+                 if you installed MongoDB locally.
+
+   JWT_SECRET    Replace with any long random text (40+ characters).
+                 Example: type random letters and numbers.
+
+   EMAIL_DISABLED=true
+                 Keep this. Emails are then printed in the backend
+                 terminal instead of being sent.
+
+3) AI keys - you need AT LEAST ONE, otherwise the chatbot, AI quiz
+   generation, AI grading and study plans will show "AI not configured".
+   All three are free to sign up for:
+
+   GROQ_API_KEY     (recommended - fastest, answers in about 1 second)
+                    https://console.groq.com/keys
+                    -> sign in -> "Create API Key" -> copy it
+
+   GEMINI_API_KEY   (recommended as well - also powers semantic search)
+                    https://aistudio.google.com/apikey
+                    -> "Create API key" -> copy it
+
+   NVIDIA_API_KEY   (optional backup)
+                    https://build.nvidia.com -> sign in -> "Get API Key"
+
+   Paste each key after the = sign, no quotes, no spaces, e.g.
+       GROQ_API_KEY=gsk_abc123...
+
+   Leave AI_PROVIDER_CHAIN=groq,nvidia,gemini as it is. A provider with no
+   key is simply skipped and the next one is used.
+
+4) Save the file.
+
+NEVER share your .env or upload it to GitHub: it contains your keys.
+
+
+---------------------------------------------------------------------
+ STEP 5 - START THE BACKEND (with demo data)
+---------------------------------------------------------------------
+
+Terminal 1:
+
+    cd backend
+    npm run demo
+
+"npm run demo" does two things:
+  a) Wipes the LOCAL database and fills it with fresh demo data
+     (users, courses, lecture PDFs, quizzes, results, fee challans...).
+     It refuses to run against a non-local database, so it can never
+     wipe a cloud database by accident.
+  b) Starts the API server.
+
+You should see, at the end:
+    Demo data seeded. Password for every account: Novva@2026
+    [DB] MongoDB connected: 127.0.0.1
+    [Server] Novva LMS API listening on port 5000 (development)
+
+Check it: open http://localhost:5000/api/health in the browser. It should
+show  {"success":true,...}
+
+Leave this terminal running.
+
+Next time you only want to START the server without resetting the data:
+    cd backend
+    npm start
+
+Run "npm run demo" again whenever you want a clean, fresh demo.
+
+
+---------------------------------------------------------------------
+ STEP 6 - START THE FRONTEND
+---------------------------------------------------------------------
+
+Open a SECOND terminal (the "+" button in VS Code's terminal panel):
+
+    cd frontend
+    npm run dev
+
+You should see:
+    VITE ... ready in ... ms
+    Local:   http://localhost:5173/
+
+Open  http://localhost:5173  in the browser. You should see the login
+page with the large blue "N" logo on the left.
+
+Both terminals must stay open while you use the app.
+
+
+---------------------------------------------------------------------
+ STEP 7 - LOG IN AND TEST
+---------------------------------------------------------------------
+
+Every demo account has the password:   Novva@2026
+
+  Role        Email                       Notes
+  ----------  --------------------------  ----------------------------
+  Admin       admin@ucp.edu.pk            Manages everything
+  Teacher     ayesha.khan@ucp.edu.pk      Teaches CS201, DB101, CS340
+  Teacher     sana.malik@ucp.edu.pk       Teaches CS310, SE301
+  Student     ali.raza@ucp.edu.pk         Most demo data - start here
+  Student     bilal.ahmed@ucp.edu.pk
+  Student     zara.sheikh@ucp.edu.pk      (also hira.fatima, usman.tariq,
+                                          maryam.javed, hamza.iqbal,
+                                          ayesha.noor @ucp.edu.pk)
+  Parent      parent.raza@ucp.edu.pk      Parent of Ali Raza
+  Registrar   registrar@ucp.edu.pk
+  Dept Head   hod.cs@ucp.edu.pk
+  Advisor     advisor.cs@ucp.edu.pk       Advises Ali and Bilal
+
+Tip: use a normal window for one role and an Incognito/InPrivate window
+for another, so you can be logged in as a teacher and a student at once.
+
+SUGGESTED TEST TOUR
+
+Student (ali.raza@ucp.edu.pk):
+  [ ] Novva Assistant -> pick CS201 -> ask "Why is a circular queue better
+      than a simple array queue?"  -> answer comes from the lecture, with
+      a "Source" tag underneath.
+  [ ] Ask something off-topic ("What is the capital of France?") -> it
+      politely refuses. This is intentional: it only answers from the
+      course material.
+  [ ] "New chat" button clears the conversation.
+  [ ] Analytics -> weak topic "Trees" shown in red.
+  [ ] Study Plan -> CS201 -> "Generate my study plan" -> click flashcards
+      to flip them.
+  [ ] My Courses -> CS201 -> Quizzes -> start a quiz (if one is open) ->
+      answer -> submit -> "Review My Answers".
+  [ ] Calendar, Transcript, Degree Audit, Register (registration is open:
+      SE310 can be registered, CS340 shows a missing prerequisite,
+      MATH201 shows a schedule conflict).
+  [ ] The bell icon (top right) shows notifications.
+
+Teacher (ayesha.khan@ucp.edu.pk):
+  [ ] My Courses -> Data Structures -> Quizzes -> pick a lecture ->
+      "Generate with AI" -> questions appear in the New Quiz form in a few
+      seconds -> edit -> "Create Quiz" -> publish (eye icon).
+  [ ] "Add from question bank", availability (open/close time) and
+      shuffle options are in the same New Quiz form.
+  [ ] Grade Approvals -> the AI suggested a mark for a written answer ->
+      change it if you like -> "Approve Grade". (The AI never gives a
+      final grade on its own; the teacher always decides.)
+  [ ] Assignments tab -> calendar icon on an assignment -> change or
+      extend the deadline.
+  [ ] Analytics tab -> class averages, hardest questions, students who
+      need help, "Export gradebook (CSV)".
+  [ ] Announcements, Attendance, Grades tabs.
+
+Admin (admin@ucp.edu.pk):
+  [ ] Manage Users -> create a user, or "Import from CSV" (download the
+      template there). With EMAIL_DISABLED=true the login details are
+      printed in the backend terminal instead of emailed.
+      A new user must set their own password at first login.
+  [ ] Manage Courses (terms, catalog, offerings with schedules),
+      Fee Challans (generate PDFs), Salary Slips, Parent/Advisor links,
+      Departments, Programs.
+
+Parent (parent.raza@ucp.edu.pk): child's results and an AI Assistant that
+answers questions about the child's performance.
+
+
+---------------------------------------------------------------------
+ STEP 8 - RUN THE AUTOMATED TESTS (optional)
+---------------------------------------------------------------------
+
+With MongoDB running (the backend server does NOT need to be running):
+
+    cd backend
+    npm test
+
+Expected: "Tests: 241 passed". The tests use a separate database
+(novva-lms-test), never your demo data, and they never call the real AI
+or send real email.
+
+Check the frontend builds:
+
+    cd frontend
+    npm run build
+
+Expected: "built in ...s" with no errors.
+
+Live AI tests (use real keys, cost nothing on free tiers):
+    Windows PowerShell:
+        cd backend
+        $env:LIVE_GEMINI_API_KEY="your-gemini-key"; $env:GROQ_API_KEY="your-groq-key"; $env:LIVE_AI_CHAIN="groq"; npm run test:live
+    Mac/Linux:
+        LIVE_GEMINI_API_KEY=... GROQ_API_KEY=... LIVE_AI_CHAIN=groq npm run test:live
+
+
+---------------------------------------------------------------------
+ TROUBLESHOOTING
+---------------------------------------------------------------------
+
+"MongoDB connection failed" / ECONNREFUSED 127.0.0.1:27017
+  -> MongoDB is not running. Windows: Services -> "MongoDB Server" ->
+     Start. Mac: brew services start mongodb-community
+
+"Port 5000 is already in use" or "Port 5173 is in use"
+  -> An old server is still running. Close the other terminal, or press
+     Ctrl+C in it. As a last resort restart the laptop.
+
+Login page loads but login fails with a network error
+  -> The backend (Terminal 1) is not running, or crashed. Look at its
+     output for the error.
+
+"Too many attempts. Please wait a few minutes"
+  -> 10 wrong passwords on one account lock that account for 15 minutes
+     (other accounts still work). Restarting the backend clears it.
+
+Chatbot / AI quiz says "AI not configured" or "AI generation failed"
+  -> No working AI key in backend\.env, or no internet. Add a Groq key
+     (Step 4), save, then restart the backend (Ctrl+C, then npm start).
+     The AI features need internet; everything else works offline.
+
+The page is blank or shows an error after pulling new code
+  -> Stop the frontend (Ctrl+C), delete the folder
+     frontend\node_modules\.vite , then run  npm run dev  again, and press
+     Ctrl+F5 in the browser. (Known Vite caching quirk.)
+
+"npm install" fails
+  -> Check  node -v  is 20 or 22. Delete node_modules and
+     package-lock.json only if told to by an error, then run npm install
+     again.
+
+Changed something in backend\.env but nothing happened
+  -> The backend reads .env only when it starts: restart it.
+
+
+---------------------------------------------------------------------
+ WORKING ON THE CODE
+---------------------------------------------------------------------
+
+- Backend changes: stop the server (Ctrl+C) and start it again
+  (npm start), or use  npm run dev  which restarts automatically when you
+  save a file.
+- Frontend changes appear in the browser instantly on save.
+- Coding conventions, architecture and the rules that must not be broken
+  (RAG grounding, teacher approval of every AI grade, never sending
+  student names/emails to the AI) are documented in CLAUDE.md.
+- Source code is also on GitHub: https://github.com/asad1git/NovvaLMS
+  The latest code is on the branch  feature/phase3-testing
+  (the main branch is not up to date yet).
+- Uploaded lecture files are stored in backend\uploads (local disk).
+
+=====================================================================
