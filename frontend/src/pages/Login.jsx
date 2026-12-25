@@ -41,7 +41,13 @@ export default function Login() {
       const { role, mustChangePassword } = await login(email, password);
       navigate(mustChangePassword ? "/set-password" : `/${role}`);
     } catch (err) {
-      setError(err.response?.data?.message || "Invalid email or password. Please try again.");
+      if (!err.response) {
+        // No response at all: the backend is down/unreachable or the browser
+        // blocked the request. Don't blame the user's password for that.
+        setError("Can't reach the Novva server. Make sure the backend is running, then try again.");
+      } else {
+        setError(err.response.data?.message || "Invalid email or password. Please try again.");
+      }
     } finally {
       setLoading(false);
     }

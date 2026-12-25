@@ -50,9 +50,26 @@ if (process.env.TRUST_PROXY) {
 // would get in the way of the authenticated blob downloads (material files,
 // fee-challan / salary-slip PDFs). CORS still decides who may read them.
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+// Allowed browser origins: CLIENT_URL (comma-separated for several). Outside
+// production, localhost and 127.0.0.1 are both allowed: they are the same
+// machine, but a browser treats them as different origins, so opening the app
+// at http://127.0.0.1:5173 used to fail every request with a CORS block.
+const allowedOrigins = new Set(
+  (process.env.CLIENT_URL || "http://localhost:5173")
+    .split(",")
+    .map((o) => o.trim().replace(/\/$/, ""))
+    .filter(Boolean)
+);
+if (process.env.NODE_ENV !== "production") {
+  for (const port of [5173, 4173]) {
+    allowedOrigins.add(`http://localhost:${port}`);
+    allowedOrigins.add(`http://127.0.0.1:${port}`);
+  }
+}
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    // No Origin header = not a browser cross-origin call (curl, server-to-server).
+    origin: (origin, cb) => cb(null, !origin || allowedOrigins.has(origin)),
     credentials: true,
   })
 );
