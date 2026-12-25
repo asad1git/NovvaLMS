@@ -35,12 +35,32 @@ function getTransporter() {
  * to the console instead of throwing — so the rest of the signup flow
  * (user creation, RBAC, etc.) can still be developed and tested.
  */
+// Addresses that must never receive real mail: the seeded demo accounts use
+// @novva.demo, and tests/examples use reserved domains. Mail to these is
+// logged, never sent, so demo notifications can't reach a real inbox or burn
+// the SMTP quota. Extra domains can be added with EMAIL_SKIP_DOMAINS (comma-separated).
+const BUILTIN_SKIP_DOMAINS = ["novva.demo", "example.com", "example.org", "example.net", "test.local"];
+
+function isUndeliverable(address) {
+  const domain = String(address || "").trim().toLowerCase().split("@")[1] || "";
+  const extra = (process.env.EMAIL_SKIP_DOMAINS || "")
+    .split(",")
+    .map((d) => d.trim().toLowerCase())
+    .filter(Boolean);
+  return [...BUILTIN_SKIP_DOMAINS, ...extra].some((d) => domain === d || domain.endsWith(`.${d}`));
+}
+
 async function sendEmail({ to, subject, html }) {
-  const t = getTransporter();
+  const skip = isUndeliverable(to);
+  const t = skip ? null : getTransporter();
 
   if (!t) {
     console.log("─────────────────────────────────────────");
-    console.log("[Email] SMTP not configured — logging instead of sending:");
+    console.log(
+      skip
+        ? "[Email] Demo/test address — logging instead of sending:"
+        : "[Email] SMTP not configured — logging instead of sending:"
+    );
     console.log(`  To: ${to}`);
     console.log(`  Subject: ${subject}`);
     console.log(`  Body: ${html.replace(/<[^>]+>/g, " ").trim()}`);
@@ -59,3 +79,4 @@ async function sendEmail({ to, subject, html }) {
 }
 
 module.exports = sendEmail;
+module.exports.isUndeliverable = isUndeliverable;

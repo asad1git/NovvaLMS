@@ -1976,6 +1976,15 @@ plus +1 day / +3 days / +1 week, which extend from the current deadline or from 
 passed). Quiz close times were already editable through the existing quiz settings modal. Covered
 by `tests/integration/assignmentDeadline.test.js`.
 
+**Demo accounts moved to `@novva.demo`; mail to demo/test domains is never sent.** With real email
+on for the open house (visitors creating accounts with their own address should get a real
+credential email), every quiz publish, grade, deadline change or announcement would also email the
+seeded demo students, whose addresses were on the real `ucp.edu.pk` domain: a possible real
+inbox, bounces, and Brevo quota burned. `scripts/seedDemo.js` now seeds every account as
+`<name>@novva.demo`, and `utils/sendEmail.js#isUndeliverable` logs instead of sending for
+`novva.demo`, `example.com/org/net`, `test.local` and any domain in `EMAIL_SKIP_DOMAINS`, even
+when SMTP is fully configured. Covered by `tests/unit/sendEmailSkip.test.js`.
+
 ---
 
 ## Sprint Plan (2 weeks each)

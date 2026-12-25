@@ -194,13 +194,13 @@ async function main() {
   };
   const dept = await Department.create({ name: "Computer Science", code: "CS" });
 
-  const admin = await mk("System Admin", "admin@ucp.edu.pk", "admin");
-  const ayesha = await mk("Dr. Ayesha Khan", "ayesha.khan@ucp.edu.pk", "teacher");
-  const sana = await mk("Prof. Sana Malik", "sana.malik@ucp.edu.pk", "teacher");
-  const registrar = await mk("Kamran Ali", "registrar@ucp.edu.pk", "registrar");
-  const hod = await mk("Dr. Imran Shah", "hod.cs@ucp.edu.pk", "hod", { department: dept._id });
-  const advisor = await mk("Ms. Fatima Iqbal", "advisor.cs@ucp.edu.pk", "advisor");
-  const parent = await mk("Tariq Raza", "parent.raza@ucp.edu.pk", "parent");
+  const admin = await mk("System Admin", "admin@novva.demo", "admin");
+  const ayesha = await mk("Dr. Ayesha Khan", "ayesha.khan@novva.demo", "teacher");
+  const sana = await mk("Prof. Sana Malik", "sana.malik@novva.demo", "teacher");
+  const registrar = await mk("Kamran Ali", "registrar@novva.demo", "registrar");
+  const hod = await mk("Dr. Imran Shah", "hod.cs@novva.demo", "hod", { department: dept._id });
+  const advisor = await mk("Ms. Fatima Iqbal", "advisor.cs@novva.demo", "advisor");
+  const parent = await mk("Tariq Raza", "parent.raza@novva.demo", "parent");
 
   const studentNames = [
     ["Ali Raza", "ali.raza"], ["Bilal Ahmed", "bilal.ahmed"], ["Zara Sheikh", "zara.sheikh"],
@@ -208,7 +208,7 @@ async function main() {
     ["Hamza Iqbal", "hamza.iqbal"], ["Ayesha Noor", "ayesha.noor"],
   ];
   const students = [];
-  for (const [n, e] of studentNames) students.push(await mk(n, `${e}@ucp.edu.pk`, "student"));
+  for (const [n, e] of studentNames) students.push(await mk(n, `${e}@novva.demo`, "student"));
   const [ali, bilal, zara, hira, usman, maryam, hamza, noor] = students;
 
   // ---------------- terms, catalog, program

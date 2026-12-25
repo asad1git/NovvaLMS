@@ -118,8 +118,11 @@ The backend reads its settings and secret keys from  backend\.env
                  Example: type random letters and numbers.
 
    EMAIL_DISABLED=true
-                 Keep this. Emails are then printed in the backend
-                 terminal instead of being sent.
+                 Keep this unless you set up SMTP (Brevo/Gmail). Emails are
+                 then printed in the backend terminal instead of being sent.
+                 Even with real email ON, nothing is ever sent to the demo
+                 accounts (@novva.demo) - only to real addresses, e.g. an
+                 account a visitor creates with their own email.
 
 3) AI keys - you need AT LEAST ONE, otherwise the chatbot, AI quiz
    generation, AI grading and study plans will show "AI not configured".
@@ -207,25 +210,29 @@ Every demo account has the password:   Novva@2026
 
   Role        Email                       Notes
   ----------  --------------------------  ----------------------------
-  Admin       admin@ucp.edu.pk            Manages everything
-  Teacher     ayesha.khan@ucp.edu.pk      Teaches CS201, DB101, CS340
-  Teacher     sana.malik@ucp.edu.pk       Teaches CS310, SE301
-  Student     ali.raza@ucp.edu.pk         Most demo data - start here
-  Student     bilal.ahmed@ucp.edu.pk
-  Student     zara.sheikh@ucp.edu.pk      (also hira.fatima, usman.tariq,
+  Admin       admin@novva.demo            Manages everything
+  Teacher     ayesha.khan@novva.demo      Teaches CS201, DB101, CS340
+  Teacher     sana.malik@novva.demo       Teaches CS310, SE301
+  Student     ali.raza@novva.demo         Most demo data - start here
+  Student     bilal.ahmed@novva.demo
+  Student     zara.sheikh@novva.demo      (also hira.fatima, usman.tariq,
                                           maryam.javed, hamza.iqbal,
-                                          ayesha.noor @ucp.edu.pk)
-  Parent      parent.raza@ucp.edu.pk      Parent of Ali Raza
-  Registrar   registrar@ucp.edu.pk
-  Dept Head   hod.cs@ucp.edu.pk
-  Advisor     advisor.cs@ucp.edu.pk       Advises Ali and Bilal
+                                          ayesha.noor @novva.demo)
+
+The demo accounts use the made-up domain @novva.demo on purpose: the app
+never sends real email to it (it only prints those emails in the backend
+terminal), so demo notifications can never reach a real person.
+  Parent      parent.raza@novva.demo      Parent of Ali Raza
+  Registrar   registrar@novva.demo
+  Dept Head   hod.cs@novva.demo
+  Advisor     advisor.cs@novva.demo       Advises Ali and Bilal
 
 Tip: use a normal window for one role and an Incognito/InPrivate window
 for another, so you can be logged in as a teacher and a student at once.
 
 SUGGESTED TEST TOUR
 
-Student (ali.raza@ucp.edu.pk):
+Student (ali.raza@novva.demo):
   [ ] Novva Assistant -> pick CS201 -> ask "Why is a circular queue better
       than a simple array queue?"  -> answer comes from the lecture, with
       a "Source" tag underneath.
@@ -243,7 +250,7 @@ Student (ali.raza@ucp.edu.pk):
       MATH201 shows a schedule conflict).
   [ ] The bell icon (top right) shows notifications.
 
-Teacher (ayesha.khan@ucp.edu.pk):
+Teacher (ayesha.khan@novva.demo):
   [ ] My Courses -> Data Structures -> Quizzes -> pick a lecture ->
       "Generate with AI" -> questions appear in the New Quiz form in a few
       seconds -> edit -> "Create Quiz" -> publish (eye icon).
@@ -258,7 +265,7 @@ Teacher (ayesha.khan@ucp.edu.pk):
       need help, "Export gradebook (CSV)".
   [ ] Announcements, Attendance, Grades tabs.
 
-Admin (admin@ucp.edu.pk):
+Admin (admin@novva.demo):
   [ ] Manage Users -> create a user, or "Import from CSV" (download the
       template there). With EMAIL_DISABLED=true the login details are
       printed in the backend terminal instead of emailed.
@@ -267,7 +274,7 @@ Admin (admin@ucp.edu.pk):
       Fee Challans (generate PDFs), Salary Slips, Parent/Advisor links,
       Departments, Programs.
 
-Parent (parent.raza@ucp.edu.pk): child's results and an AI Assistant that
+Parent (parent.raza@novva.demo): child's results and an AI Assistant that
 answers questions about the child's performance.
 
 
