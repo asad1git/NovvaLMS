@@ -35,7 +35,6 @@ const FeeStructure = require("../models/FeeStructure");
 const FeeChallan = require("../models/FeeChallan");
 const SalarySlip = require("../models/SalarySlip");
 const ParentLink = require("../models/ParentLink");
-const AdvisorLink = require("../models/AdvisorLink");
 const Notification = require("../models/Notification");
 const { recomputeAttemptScore } = require("../utils/scoring");
 const { percentageToGrade } = require("../utils/gradeScale");
@@ -199,7 +198,6 @@ async function main() {
   const sana = await mk("Prof. Sana Malik", "sana.malik@novva.demo", "teacher");
   const registrar = await mk("Kamran Ali", "registrar@novva.demo", "registrar");
   const hod = await mk("Dr. Imran Shah", "hod.cs@novva.demo", "hod", { department: dept._id });
-  const advisor = await mk("Ms. Fatima Iqbal", "advisor.cs@novva.demo", "advisor");
   const parent = await mk("Tariq Raza", "parent.raza@novva.demo", "parent");
 
   const studentNames = [
@@ -470,8 +468,6 @@ async function main() {
 
   // ---------------- links and notifications
   await ParentLink.create({ parent: parent._id, student: ali._id, relation: "father" });
-  await AdvisorLink.create({ advisor: advisor._id, student: ali._id });
-  await AdvisorLink.create({ advisor: advisor._id, student: bilal._id });
   for (const s of [ali, bilal, zara]) {
     await Notification.create({ user: s._id, type: "quiz_published", title: "New quiz published", message: "Quiz 2 - Binary Search Trees is now available in Data Structures.", read: true });
     await Notification.create({ user: s._id, type: "fee_challan_issued", title: "Fee challan issued", message: "Your Fall 2026 fee challan has been issued.", read: false });

@@ -25,8 +25,8 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: {
-        values: ["admin", "teacher", "student", "parent", "registrar", "hod", "advisor"],
-        message: "Role must be admin, teacher, student, parent, registrar, hod, or advisor",
+        values: ["admin", "teacher", "student", "parent", "registrar", "hod"],
+        message: "Role must be admin, teacher, student, parent, registrar, or hod",
       },
       required: true,
     },

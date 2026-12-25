@@ -7,7 +7,7 @@ const generateToken = require("../utils/generateToken");
 const sendEmail = require("../utils/sendEmail");
 const { provisionUser, sendCredentialEmail } = require("../utils/provisionAccount");
 
-const VALID_ROLES = ["admin", "teacher", "student", "parent", "registrar", "hod", "advisor"];
+const VALID_ROLES = ["admin", "teacher", "student", "parent", "registrar", "hod"];
 
 /**
  * US-02 — POST /api/auth/login

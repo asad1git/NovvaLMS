@@ -7,7 +7,7 @@ const { provisionUser, sendCredentialEmail } = require("../utils/provisionAccoun
 // Roles an admin may bulk-create. "admin" is deliberately absent: a CSV is
 // a much easier thing to slip a row into than the single create form, so
 // admin accounts can only ever be made one at a time, on purpose.
-const BULK_ROLES = ["student", "teacher", "parent", "advisor", "registrar", "hod"];
+const BULK_ROLES = ["student", "teacher", "parent", "registrar", "hod"];
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 const MAX_ROWS = 1000;
 

@@ -9,10 +9,8 @@ const STANDING_TONE = {
 
 /**
  * Pure presentational — takes the exact shape computeDegreeAudit returns
- * and renders it. Used by both DegreeAudit.jsx (a student's own page,
- * GET /api/degree-audit/me) and AdvisorDashboard.jsx's advisee view
- * (GET /api/advisor-links/:studentId/degree-audit) — identical data shape,
- * identical rendering need, so this is the one place it's built.
+ * and renders it. Used by DegreeAudit.jsx (a student's own page,
+ * GET /api/degree-audit/me).
  */
 export default function DegreeAuditView({ audit }) {
   if (!audit.hasProgram) {

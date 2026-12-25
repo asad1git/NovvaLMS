@@ -51,16 +51,14 @@ Never let a controller run without both middlewares if the route needs auth.
 
 ## Roles & RBAC
 
-Seven roles: `admin`, `teacher`, `student`, `parent`, `registrar`, `hod` (Department Head),
-`advisor`. A student token must NEVER be able to reach a teacher or admin route, even if
+Six roles: `admin`, `teacher`, `student`, `parent`, `registrar`, `hod` (Department Head). A student token must NEVER be able to reach a teacher or admin route, even if
 otherwise valid. Enforce this at the middleware level (`authorize("admin")`, etc.), not inside
 controllers. A `parent` account only ever sees data for the student(s) it's explicitly linked to
-via `ParentLink` — never course/teacher/admin data. The three narrower roles (added post-backlog,
+via `ParentLink` — never course/teacher/admin data. The two narrower roles (added post-backlog,
 see "University-oriented item 5" further down) are deliberately NOT full-admin: `registrar` owns
 terms/offerings/registration but never user management or fee/salary data; `hod` sees a
 department-scoped report only for the one `Department` its `User.department` field names, never
-another; `advisor` sees registration/transcript data only for the specific students linked to it
-via `AdvisorLink`, the same admin-managed join-collection shape as `ParentLink`.
+another. (An `advisor` role existed briefly and was removed; see the note at the end of Current Status.)
 
 ---
 
@@ -88,7 +86,7 @@ to OpenAI/Gemini. Only academic content goes in the prompt.
 
 ---
 
-## Database — 28 MongoDB Collections
+## Database — 27 MongoDB Collections
 
 `CourseOffering` also gained an embedded `schedule` array (see "University-oriented item 6"
 further down) — not a new collection, so the count below is unchanged by it.
@@ -96,7 +94,7 @@ further down) — not a new collection, so the count below is unchanged by it.
 `Users, Courses, Terms, CourseOfferings, Enrollments, Materials, Quizzes, Questions, QuizAttempts,
 Answers, ChatSessions, Messages, FeeChallans, FeeStructures, SalarySlips, ParentLinks,
 ParentChatSessions, ParentMessages, Notifications, AttendanceSessions, AttendanceRecords,
-Assignments, AssignmentSubmissions, Grades, Departments, AdvisorLinks, Programs, Announcements`
+Assignments, AssignmentSubmissions, Grades, Departments, Programs, Announcements`
 
 **`Courses` is a pure catalog now** (title/code/description — no `teacher`); **`CourseOfferings`**
 (course + term + teacher + sectionLabel) is the actual taught instance everything else attaches
@@ -2007,6 +2005,15 @@ form. No privacy switch, email alerts or teacher messaging (deliberately out of 
 `tests/integration/parentPortal.test.js` (8 tests). Note for live demos: Internet Download Manager
 (IDM) intercepts PDF responses at the network level, so every in-browser PDF download (challans,
 slips, materials) fails while IDM runs. Not a code bug: close IDM before demoing.
+
+**Advisor role removed entirely (user decision: not needed).** Deleted `AdvisorLink` (model,
+`advisorLinkController.js`, `advisorLinkRoutes.js`, the `/api/advisor-links` mount),
+`AdvisorDashboard.jsx`, `AdminAdvisorLinks.jsx`, `api/advisorLinks.js`, the `/advisor` route, the
+admin "Advisor Links" nav item, and `advisor` from `User.role`'s enum, `createUser`'s
+`VALID_ROLES`, the bulk-CSV role list, the Create User form and `seedDemo.js`. The degree audit
+and transcript stay (student-only now). The "University-oriented item 5" and "item 8" notes above
+describe the advisor as built at the time; that part no longer exists. `rbac.test.js` now checks
+that `role: "advisor"` is rejected (400) and `/api/advisor-links` is gone (404).
 
 ---
 

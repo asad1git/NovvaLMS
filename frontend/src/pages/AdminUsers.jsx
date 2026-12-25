@@ -14,7 +14,6 @@ const ROLE_BADGE_VARIANT = {
   parent: "gray",
   registrar: "blue",
   hod: "gray",
-  advisor: "amber",
 };
 
 const inputClass =
@@ -157,7 +156,6 @@ export default function AdminUsers() {
               <option value="student">Student</option>
               <option value="teacher">Teacher</option>
               <option value="parent">Parent</option>
-              <option value="advisor">Advisor</option>
               <option value="registrar">Registrar</option>
               <option value="hod">Department Head</option>
               <option value="admin">Admin</option>
@@ -226,7 +224,6 @@ export default function AdminUsers() {
               <option value="teacher">Teacher</option>
               <option value="student">Student</option>
               <option value="parent">Parent</option>
-              <option value="advisor">Advisor</option>
               <option value="registrar">Registrar</option>
               <option value="hod">Department Head</option>
             </select>

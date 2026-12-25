@@ -12,7 +12,6 @@ import StudentDashboard from "./pages/StudentDashboard";
 import ParentDashboard from "./pages/ParentDashboard";
 import RegistrarDashboard from "./pages/RegistrarDashboard";
 import HodDashboard from "./pages/HodDashboard";
-import AdvisorDashboard from "./pages/AdvisorDashboard";
 import QuizAttempt from "./pages/QuizAttempt";
 
 function RootRedirect() {
@@ -77,14 +76,6 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["hod"]}>
                 <HodDashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/advisor"
-            element={
-              <ProtectedRoute allowedRoles={["advisor"]}>
-                <AdvisorDashboard />
               </ProtectedRoute>
             }
           />

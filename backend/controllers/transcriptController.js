@@ -144,10 +144,9 @@ const finalizeGrade = asyncHandler(async (req, res) => {
  * credit-hour-weighted GPA per term and cumulative across all terms.
  * Deliberately reads ONLY finalized Grade documents — never the computed
  * draft — same HITL boundary as everywhere else in this project: a
- * student (or their advisor) sees the teacher's decision, not the
- * system's guess. Factored out of getMyTranscript so advisorLinkController
- * can reuse the exact same aggregation for a linked advisee, the same
- * split pattern computeAnalyticsForStudent uses for the parent portal.
+ * student sees the teacher's decision, not the system's guess. Kept as a
+ * plain function (same split pattern as computeAnalyticsForStudent) so the
+ * degree audit can reuse the exact same aggregation.
  */
 async function computeTranscriptForStudent(studentId) {
   const grades = await Grade.find({ student: studentId })

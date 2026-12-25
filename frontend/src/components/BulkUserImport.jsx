@@ -87,7 +87,7 @@ export default function BulkUserImport({ onImported }) {
         </Button>
       </form>
       <p className="text-[11px] text-text-muted mt-2">
-        Roles: student, teacher, parent, advisor, registrar, hod. Program (a program code) applies to students only.
+        Roles: student, teacher, parent, registrar, hod. Program (a program code) applies to students only.
         Admin accounts cannot be imported. Each new user is emailed a temporary password.
       </p>
 

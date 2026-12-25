@@ -27,7 +27,7 @@ describe("Bulk user creation from CSV — POST /api/users/bulk", () => {
         "Name,Email,Role,Program",
         "Bulk Student,bulk.student@test.local,student,bscs",
         "Bulk Teacher,Bulk.Teacher@test.local,teacher,",
-        "Bulk Advisor,bulk.advisor@test.local,advisor,",
+        "Bulk Registrar,bulk.registrar@test.local,registrar,",
         "Existing Person,existing@test.local,student,",
         "Wrong Role,wrong.role@test.local,janitor,",
         "Sneaky Admin,sneaky.admin@test.local,admin,",
@@ -43,7 +43,7 @@ describe("Bulk user creation from CSV — POST /api/users/bulk", () => {
     expect(res.body.data.createdUsers.map((u) => u.email)).toEqual([
       "bulk.student@test.local",
       "bulk.teacher@test.local",
-      "bulk.advisor@test.local",
+      "bulk.registrar@test.local",
     ]);
 
     const byRow = Object.fromEntries(res.body.data.skipped.map((s) => [s.row, s]));

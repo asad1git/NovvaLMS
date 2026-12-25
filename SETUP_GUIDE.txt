@@ -225,7 +225,6 @@ terminal), so demo notifications can never reach a real person.
   Parent      parent.raza@novva.demo      Parent of Ali Raza
   Registrar   registrar@novva.demo
   Dept Head   hod.cs@novva.demo
-  Advisor     advisor.cs@novva.demo       Advises Ali and Bilal
 
 Tip: use a normal window for one role and an Incognito/InPrivate window
 for another, so you can be logged in as a teacher and a student at once.
@@ -271,11 +270,12 @@ Admin (admin@novva.demo):
       printed in the backend terminal instead of emailed.
       A new user must set their own password at first login.
   [ ] Manage Courses (terms, catalog, offerings with schedules),
-      Fee Challans (generate PDFs), Salary Slips, Parent/Advisor links,
+      Fee Challans (generate PDFs), Salary Slips, Parent Links,
       Departments, Programs.
 
-Parent (parent.raza@novva.demo): child's results and an AI Assistant that
-answers questions about the child's performance.
+Parent (parent.raza@novva.demo): child's results, attendance, assignments,
+fees, upcoming deadlines, and an AI Assistant that answers questions about
+the child's performance.
 
 
 ---------------------------------------------------------------------
