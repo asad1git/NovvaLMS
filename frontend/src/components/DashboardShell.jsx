@@ -25,6 +25,7 @@ import {
   IconCertificate,
   IconAward,
   IconCalendarEvent,
+  IconFileText,
   IconCards,
 } from "@tabler/icons-react";
 import NotificationBell from "./NotificationBell";
@@ -58,6 +59,9 @@ const NAV_ICONS = {
   "Study Plan": IconCards,
   "Account Settings": IconSettings,
   Calendar: IconCalendarEvent,
+  Assignments: IconFileText,
+  Fees: IconReceipt2,
+  Upcoming: IconCalendarEvent,
 };
 
 // Visible keyboard-focus ring for controls on the dark navy sidebar. Only on

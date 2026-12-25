@@ -12,6 +12,12 @@ const parentLinkSchema = new mongoose.Schema(
       ref: "User",
       required: [true, "Student is required"],
     },
+    // How the parent account is related to the student, shown to the admin.
+    relation: {
+      type: String,
+      enum: { values: ["father", "mother", "guardian", "other"], message: "Invalid relation" },
+      default: "guardian",
+    },
   },
   { timestamps: { createdAt: "linkedAt", updatedAt: false } }
 );

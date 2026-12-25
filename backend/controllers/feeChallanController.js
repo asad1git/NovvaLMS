@@ -4,6 +4,7 @@ const FeeStructure = require("../models/FeeStructure");
 const CourseOffering = require("../models/CourseOffering");
 const Enrollment = require("../models/Enrollment");
 const User = require("../models/User");
+const ParentLink = require("../models/ParentLink");
 const { generateFeeChallanPdf } = require("../services/pdfEngine");
 const { notifyUsers } = require("../utils/notify");
 
@@ -85,7 +86,10 @@ const downloadFeeChallanPdf = asyncHandler(async (req, res) => {
     res.status(404);
     throw new Error("Fee challan not found");
   }
-  if (!canAccess(req.user, challan)) {
+  const parentAllowed =
+    req.user.role === "parent" &&
+    (await ParentLink.exists({ parent: req.user._id, student: challan.student._id || challan.student }));
+  if (!canAccess(req.user, challan) && !parentAllowed) {
     res.status(403);
     throw new Error("You do not have access to this fee challan");
   }

@@ -10,7 +10,7 @@ const { computeAnalyticsForStudent } = require("./analyticsController");
  * relationship in this app (Enrollment is the same shape for student+course).
  */
 const linkParent = asyncHandler(async (req, res) => {
-  const { parentId, studentId } = req.body;
+  const { parentId, studentId, relation } = req.body;
 
   if (!parentId || !studentId) {
     res.status(400);
@@ -32,7 +32,7 @@ const linkParent = asyncHandler(async (req, res) => {
   }
 
   try {
-    const link = await ParentLink.create({ parent: parent._id, student: student._id });
+    const link = await ParentLink.create({ parent: parent._id, student: student._id, ...(relation ? { relation } : {}) });
     res.status(201).json({ success: true, data: link });
   } catch (err) {
     if (err.code === 11000) {
@@ -74,7 +74,10 @@ const unlinkParent = asyncHandler(async (req, res) => {
  */
 const getMyChildren = asyncHandler(async (req, res) => {
   const links = await ParentLink.find({ parent: req.user._id }).populate("student", "name email");
-  res.status(200).json({ success: true, data: links.map((l) => l.student) });
+  res.status(200).json({
+    success: true,
+    data: links.filter((l) => l.student).map((l) => ({ ...l.student.toObject(), relation: l.relation })),
+  });
 });
 
 /**

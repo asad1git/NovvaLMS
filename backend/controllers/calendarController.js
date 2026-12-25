@@ -72,19 +72,22 @@ function quizItems(quizzes, offeringById, from, to) {
  *    pending HITL grading counts per offering, and their weekly schedule.
  * Range runs from the start of today to `days` ahead (default 30, max 90).
  */
-const getUpcoming = asyncHandler(async (req, res) => {
-  const days = Math.min(Math.max(parseInt(req.query.days, 10) || DEFAULT_DAYS, 1), MAX_DAYS);
+/**
+ * The calendar feed for one user, as a plain function so the parent portal can
+ * show a linked child's feed through exactly the same logic (no parallel copy).
+ * `userId` is the student or teacher whose own offerings are read.
+ */
+async function computeUpcoming({ userId, isTeacher, days: requestedDays }) {
+  const days = Math.min(Math.max(parseInt(requestedDays, 10) || DEFAULT_DAYS, 1), MAX_DAYS);
   const from = new Date();
   from.setHours(0, 0, 0, 0);
   const to = new Date(from.getTime() + (days + 1) * 864e5 - 1);
 
-  const isTeacher = req.user.role === "teacher";
-
   let offeringFilter;
   if (isTeacher) {
-    offeringFilter = { teacher: req.user._id };
+    offeringFilter = { teacher: userId };
   } else {
-    const offeringIds = (await Enrollment.find({ student: req.user._id }).select("courseOffering")).map(
+    const offeringIds = (await Enrollment.find({ student: userId }).select("courseOffering")).map(
       (e) => e.courseOffering
     );
     offeringFilter = { _id: { $in: offeringIds } };
@@ -123,7 +126,7 @@ const getUpcoming = asyncHandler(async (req, res) => {
     }
   } else {
     const mine = await AssignmentSubmission.find({
-      student: req.user._id,
+      student: userId,
       assignment: { $in: assignments.map((a) => a._id) },
     }).select("assignment");
     const submitted = new Set(mine.map((s) => String(s.assignment)));
@@ -185,7 +188,7 @@ const getUpcoming = asyncHandler(async (req, res) => {
     pendingGrading = { total: byCourse.reduce((sum, c) => sum + c.total, 0), byCourse };
   } else {
     const challans = await FeeChallan.find({
-      student: req.user._id,
+      student: userId,
       status: "unpaid",
       dueDate: { $gte: from, $lte: to },
     }).select("challanNumber amount dueDate description");
@@ -205,15 +208,21 @@ const getUpcoming = asyncHandler(async (req, res) => {
 
   items.sort((a, b) => new Date(a.date) - new Date(b.date));
 
-  res.status(200).json({
-    success: true,
-    data: {
-      range: { from, to, days },
-      items,
-      schedule: buildSchedule(offerings),
-      pendingGrading,
-    },
+  return {
+    range: { from, to, days },
+    items,
+    schedule: buildSchedule(offerings),
+    pendingGrading,
+  };
+}
+
+const getUpcoming = asyncHandler(async (req, res) => {
+  const data = await computeUpcoming({
+    userId: req.user._id,
+    isTeacher: req.user.role === "teacher",
+    days: req.query.days,
   });
+  res.status(200).json({ success: true, data });
 });
 
-module.exports = { getUpcoming };
+module.exports = { getUpcoming, computeUpcoming };

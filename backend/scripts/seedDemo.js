@@ -469,7 +469,7 @@ async function main() {
   }
 
   // ---------------- links and notifications
-  await ParentLink.create({ parent: parent._id, student: ali._id });
+  await ParentLink.create({ parent: parent._id, student: ali._id, relation: "father" });
   await AdvisorLink.create({ advisor: advisor._id, student: ali._id });
   await AdvisorLink.create({ advisor: advisor._id, student: bilal._id });
   for (const s of [ali, bilal, zara]) {

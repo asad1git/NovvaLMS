@@ -1985,6 +1985,29 @@ inbox, bounces, and Brevo quota burned. `scripts/seedDemo.js` now seeds every ac
 `novva.demo`, `example.com/org/net`, `test.local` and any domain in `EMAIL_SKIP_DOMAINS`, even
 when SMTP is fully configured. Covered by `tests/unit/sendEmailSkip.test.js`.
 
+**Parent portal expanded + Parent Links redesigned.** `ParentLink` gained `relation`
+(`father|mother|guardian|other`, default `guardian`), set from the admin form and returned by
+`my-children`. New `controllers/parentChildController.js` adds four parent-only, read-only endpoints,
+each starting with the same `ParentLink.exists` check: `GET /api/parent-links/:studentId/attendance`
+(per-course present/late/absent/excused counts, %, last 5 sessions; present+late count as attended,
+same rule as `attendanceController`), `/assignments` (status graded / submitted / submitted_late /
+missing / not_submitted; score and feedback only once `gradeStatus: "graded"`, never `aiDraft*`
+fields, HITL), `/fees` (the child's challans + unpaid/overdue summary) and `/upcoming` (the child's
+own calendar feed). `calendarController` was split into `computeUpcoming({ userId, isTeacher, days })`
+plus the thin `getUpcoming` handler so the parent feed reuses the exact same logic.
+`downloadFeeChallanPdf` also lets a parent linked to the challan's student download it.
+Frontend: `ParentDashboard.jsx` nav is now Dashboard / Attendance / Assignments / Fees / Upcoming /
+AI Assistant / Account Settings, all sharing the child picker; the views live in
+`components/parent/ParentChildViews.jsx`, and Upcoming reuses `Calendar.jsx` through new
+`load`/`title` props. `AdminParentLinks.jsx` was rebuilt: stat cards (parents, linked students,
+students without a parent, parents without a child), type-to-search pickers instead of long
+selects, a relation select, parents grouped into cards with their children as rows, a confirm step
+before unlinking, a list search, and a "Students Without a Linked Parent" chip list that fills the
+form. No privacy switch, email alerts or teacher messaging (deliberately out of scope). Covered by
+`tests/integration/parentPortal.test.js` (8 tests). Note for live demos: Internet Download Manager
+(IDM) intercepts PDF responses at the network level, so every in-browser PDF download (challans,
+slips, materials) fails while IDM runs. Not a code bug: close IDM before demoing.
+
 ---
 
 ## Sprint Plan (2 weeks each)

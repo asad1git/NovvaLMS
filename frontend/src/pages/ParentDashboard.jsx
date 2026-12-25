@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { IconFileCheck, IconChartLine, IconAlertTriangle, IconUsers, IconNotes, IconChartBar } from "@tabler/icons-react";
 import DashboardShell from "../components/DashboardShell";
 import AccountSettings from "./AccountSettings";
-import { getMyChildren, getChildAnalytics } from "../api/parentLinks";
+import { getMyChildren, getChildAnalytics, getChildUpcoming } from "../api/parentLinks";
+import { ChildAttendance, ChildAssignments, ChildFees } from "../components/parent/ParentChildViews";
+import Calendar from "./Calendar";
 import { getMessages, sendMessageStream } from "../api/parentChat";
 import { StatCard, Card, Button, EmptyState, LoadingState } from "../components/ui";
 
-const NAV_ITEMS = ["Dashboard", "AI Assistant", "Account Settings"];
+const NAV_ITEMS = ["Dashboard", "Attendance", "Assignments", "Fees", "Upcoming", "AI Assistant", "Account Settings"];
 
 function scoreBadgeClass(pct) {
   if (pct === null) return "bg-bg-page text-text-muted";
@@ -304,6 +306,23 @@ function ParentChat({ children, selectedId, setSelectedId }) {
   );
 }
 
+/** Child picker + one per-child view (attendance, assignments, fees, upcoming). */
+function ChildSection({ children, selectedId, setSelectedId, render }) {
+  if (children.length === 0) return <NoLinkedChildren />;
+  const child = children.find((c) => c._id === selectedId);
+  return (
+    <div>
+      <ChildPicker children={children} selectedId={selectedId} setSelectedId={setSelectedId} />
+      {child && <div key={child._id}>{render(child)}</div>}
+    </div>
+  );
+}
+
+function ChildUpcoming({ child }) {
+  const load = useCallback((days) => getChildUpcoming(child._id, days), [child._id]);
+  return <Calendar load={load} title={`${child.name}'s Upcoming`} />;
+}
+
 export default function ParentDashboard() {
   const [activeNav, setActiveNav] = useState("Dashboard");
   const [children, setChildren] = useState([]);
@@ -325,6 +344,23 @@ export default function ParentDashboard() {
         <LoadingState />
       ) : activeNav === "Account Settings" ? (
         <AccountSettings />
+      ) : ["Attendance", "Assignments", "Fees", "Upcoming"].includes(activeNav) ? (
+        <ChildSection
+          children={children}
+          selectedId={selectedId}
+          setSelectedId={setSelectedId}
+          render={(child) =>
+            activeNav === "Attendance" ? (
+              <ChildAttendance child={child} />
+            ) : activeNav === "Assignments" ? (
+              <ChildAssignments child={child} />
+            ) : activeNav === "Fees" ? (
+              <ChildFees child={child} />
+            ) : (
+              <ChildUpcoming child={child} />
+            )
+          }
+        />
       ) : activeNav === "AI Assistant" ? (
         <ParentChat children={children} selectedId={selectedId} setSelectedId={setSelectedId} />
       ) : (

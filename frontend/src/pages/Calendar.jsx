@@ -52,17 +52,20 @@ function itemDetail(item) {
  * list of deadlines for the next 30 days grouped by day — all from
  * GET /api/calendar/upcoming, which is role-scoped server-side.
  */
-export default function Calendar() {
+export default function Calendar({ load = getUpcoming, title = "Calendar" }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // `load` lets the parent portal reuse this page for a linked child's feed.
   useEffect(() => {
-    getUpcoming(30)
+    setLoading(true);
+    setError("");
+    load(30)
       .then(setData)
       .catch((err) => setError(err.response?.data?.message || "Failed to load calendar"))
       .finally(() => setLoading(false));
-  }, []);
+  }, [load]);
 
   if (loading) return <LoadingState label="Loading calendar…" />;
   if (error) return <p className="text-xs text-badge-red-text">{error}</p>;
@@ -82,7 +85,7 @@ export default function Calendar() {
 
   return (
     <div className="space-y-5">
-      <h2 className="text-[15px] font-bold text-navy">Calendar</h2>
+      <h2 className="text-[15px] font-bold text-navy">{title}</h2>
 
       {pendingGrading && pendingGrading.total > 0 && (
         <Card variant="warning">

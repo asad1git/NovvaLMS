@@ -10,6 +10,7 @@ const {
   getChildAnalytics,
 } = require("../controllers/parentLinkController");
 const { getMessages: getChatMessages, sendMessage: sendChatMessage } = require("../controllers/parentChatController");
+const { getChildAttendance, getChildAssignments, getChildFees, getChildUpcoming } = require("../controllers/parentChildController");
 
 const router = express.Router();
 
@@ -17,6 +18,10 @@ router.use(protect);
 
 router.get("/my-children", authorize("parent"), getMyChildren);
 router.get("/:studentId/analytics", authorize("parent"), getChildAnalytics);
+router.get("/:studentId/attendance", authorize("parent"), getChildAttendance);
+router.get("/:studentId/assignments", authorize("parent"), getChildAssignments);
+router.get("/:studentId/fees", authorize("parent"), getChildFees);
+router.get("/:studentId/upcoming", authorize("parent"), getChildUpcoming);
 router.get("/:studentId/chat/messages", authorize("parent"), getChatMessages);
 router.post("/:studentId/chat/messages", authorize("parent"), aiLimiter, sendChatMessage);
 
