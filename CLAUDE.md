@@ -645,7 +645,7 @@ in one click, with zero console errors.
 | Teacher badge | bg `#E6F1FB` / text `#0C447C` |
 | Success badge | bg `#EAF3DE` / text `#27500A` |
 | Danger/weak | bg `#fdf0f0` / text `#A32D2D` |
-| Font | Inter (Google Fonts, linked in `index.html`) |
+| Font | Google Sans (bundled via `@fontsource-variable/google-sans`, OFL; replaced Inter) |
 | Icons | Tabler Icons — `@tabler/icons-react`, never emoji |
 | Border radius | `rounded-card` 8px, `rounded-input` 4px |
 | Card shadow | `shadow-card` `0 1px 4px rgba(0,0,0,.07)`, `shadow-card-hover` `0 4px 20px rgba(0,0,0,.1)` |
@@ -2014,6 +2014,11 @@ admin "Advisor Links" nav item, and `advisor` from `User.role`'s enum, `createUs
 and transcript stay (student-only now). The "University-oriented item 5" and "item 8" notes above
 describe the advisor as built at the time; that part no longer exists. `rbac.test.js` now checks
 that `role: "advisor"` is rejected (400) and `/api/advisor-links` is gone (404).
+
+**App font switched from Inter to Google Sans.** `@fontsource-variable/google-sans` (OFL-1.1,
+weights 400-700) replaces `@fontsource-variable/inter` (uninstalled): imported in `main.jsx`, and
+`tailwind.config.js`'s `fontFamily.sans` now starts with "Google Sans Variable". Still bundled, so the
+UI looks the same offline. The two `font-extrabold` (800) uses render at 700, the font's maximum.
 
 ---
 

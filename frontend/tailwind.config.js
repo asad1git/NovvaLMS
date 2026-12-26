@@ -28,7 +28,7 @@ export default {
         "badge-red-text": "#A32D2D",
       },
       fontFamily: {
-        sans: ["Inter Variable", "Inter", "Arial", "sans-serif"],
+        sans: ["Google Sans Variable", "Google Sans", "Arial", "sans-serif"],
       },
       borderRadius: {
         card: "8px",
