@@ -52,7 +52,6 @@ const NAV_ICONS = {
   Transcript: IconFileCertificate,
   Register: IconClipboardCheck,
   "Novva Assistant": IconRobot,
-  "AI Assistant": IconRobot,
   "Study Plan": IconCards,
   "Account Settings": IconSettings,
   Calendar: IconCalendarEvent,

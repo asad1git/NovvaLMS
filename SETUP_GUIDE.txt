@@ -274,7 +274,7 @@ Admin (admin@novva.demo):
       Departments, Programs.
 
 Parent (parent.raza@novva.demo): child's results, attendance, assignments,
-fees, upcoming deadlines, and an AI Assistant that answers questions about
+fees, upcoming deadlines, and Novva Assistant, which answers questions about
 the child's performance.
 
 

@@ -8,7 +8,7 @@ import Calendar from "./Calendar";
 import { getMessages, sendMessageStream } from "../api/parentChat";
 import { StatCard, Card, Button, EmptyState, LoadingState } from "../components/ui";
 
-const NAV_ITEMS = ["Dashboard", "Attendance", "Assignments", "Fees", "Upcoming", "AI Assistant", "Account Settings"];
+const NAV_ITEMS = ["Dashboard", "Attendance", "Assignments", "Fees", "Upcoming", "Novva Assistant", "Account Settings"];
 
 function scoreBadgeClass(pct) {
   if (pct === null) return "bg-bg-page text-text-muted";
@@ -361,7 +361,7 @@ export default function ParentDashboard() {
             )
           }
         />
-      ) : activeNav === "AI Assistant" ? (
+      ) : activeNav === "Novva Assistant" ? (
         <ParentChat children={children} selectedId={selectedId} setSelectedId={setSelectedId} />
       ) : (
         <ParentOverview children={children} selectedId={selectedId} setSelectedId={setSelectedId} />

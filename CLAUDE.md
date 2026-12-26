@@ -1995,7 +1995,7 @@ own calendar feed). `calendarController` was split into `computeUpcoming({ userI
 plus the thin `getUpcoming` handler so the parent feed reuses the exact same logic.
 `downloadFeeChallanPdf` also lets a parent linked to the challan's student download it.
 Frontend: `ParentDashboard.jsx` nav is now Dashboard / Attendance / Assignments / Fees / Upcoming /
-AI Assistant / Account Settings, all sharing the child picker; the views live in
+Novva Assistant (renamed from "AI Assistant") / Account Settings, all sharing the child picker; the views live in
 `components/parent/ParentChildViews.jsx`, and Upcoming reuses `Calendar.jsx` through new
 `load`/`title` props. `AdminParentLinks.jsx` was rebuilt: stat cards (parents, linked students,
 students without a parent, parents without a child), type-to-search pickers instead of long
